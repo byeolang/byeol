@@ -32,14 +32,14 @@ namespace by {
         entrypoints points;
         stela& entrypoints = root["entrypoints"];
         WHEN(!entrypoints.isExist()) .err("entrypoints not defined.").ret(manifest());
-        for(auto& pair: entrypoints) {
-            const std::string& path = pair.second->sub("path").asStr();
+        for(auto e = entrypoints.begin(); !e.isEnd(); ++e) {
+            const std::string& path = e.getVal()->get()->sub("path").asStr();
             WHEN(path == "") .err("error to load %s: no entrypoint path", manPath).ret(manifest());
 
             // TODO: path should be multiple
             //  the path stays as the manifest wrote it, relative to the pod directory.
             //  _addNewPod() is what joins the two.
-            points.push_back(entrypoint{pair.first, {path}});
+            points.push_back(entrypoint{*e.getKey(), {path}});
         }
 
         // post: all data interpreted. merge to manifest.
@@ -99,10 +99,10 @@ namespace by {
 
             auto e = fsystem::find(path);
             while(e.next()) {
-                if(e.getName() != MANIFEST_FILENAME) continue;
+                if(e.get().filename() != MANIFEST_FILENAME) continue;
 
-                std::string dir = e.getDir();
-                manifest mani = _interpManifest(dir, e.get());
+                std::string dir = e.getDir().string();
+                manifest mani = _interpManifest(dir, e.get().string());
                 if(tray.in(mani.name)) { // TODO: more concise duplication check required including version of pod.
                     BY_W("pod '%s' is duplicated. an existed one will be used.", mani.name);
                     continue;
