@@ -35,7 +35,7 @@ namespace by {
     namespace {
         std::string _removeCR(const std::string& src) {
             size_t from = 0, at = src.find("\r\n");
-            WHEN(at == std::string::npos).ret(src);
+            WHEN(at == std::string::npos) .ret(src);
 
             std::string ret;
             ret.reserve(src.size());
