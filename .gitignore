@@ -99,3 +99,9 @@ code_coverage.info
 .claude/
 byeol-pack-codebase-by-repomix.md
 .codex
+
+# release packaging (by_package)
+CPackConfig.cmake
+CPackSourceConfig.cmake
+_CPack_Packages/
+build/package/
