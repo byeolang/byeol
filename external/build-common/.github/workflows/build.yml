@@ -1,0 +1,312 @@
+# Shared CI for byeol-family repositories.
+#
+# This workflow never runs on its own: it is triggered only through `workflow_call`
+# from another repository's workflow, so build-common itself still has no CI.
+#
+# Example caller (.github/workflows/ci-release.yml):
+#
+#   on:
+#     push:
+#       branches: [ release ]
+#     pull_request:
+#       branches: [ release ]
+#   jobs:
+#     ci:
+#       uses: byeolang/build-common/.github/workflows/build.yml@v0.1.11
+#       with:
+#         flex-bison: true
+#         package: true
+#
+# The caller's repository must follow the usual layout: CMake project in `build/`,
+# outputs in `bin/`. With `package: true`, it must call `by_package()` so that CPack
+# can produce `<name>-<os>-<arch>.zip`, which is uploaded as an artifact of that name.
+name: build
+
+on:
+  workflow_call:
+    inputs:
+      format:
+        description: run `build/builder.py format docker` and fail on any diff.
+        type: boolean
+        default: true
+      flex-bison:
+        description: install Flex and Bison 3.8.2 before building.
+        type: boolean
+        default: false
+      test-command:
+        description: test command run on Linux and macOS after building. Empty skips tests.
+        type: string
+        default: python3 build/builder.py test
+      package:
+        description: build the release package with CPack and upload it.
+        type: boolean
+        default: false
+
+jobs:
+  checking-code-format:
+    name: check code format with clang-format
+    if: inputs.format
+    runs-on: ubuntu-22.04
+    steps:
+    - name: checkout repository codes
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: cache APT packages
+      uses: actions/cache@v4
+      with:
+        path: /var/cache/apt
+        key: ${{ runner.os }}-apt-${{ hashFiles('/var/lib/apt/lists/lock') }}
+        restore-keys: |
+          ${{ runner.os }}-apt-
+
+    - name: install native dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install ca-certificates curl
+        sudo install -m 0755 -d /etc/apt/keyrings
+        sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+        sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+        echo \
+          "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \
+          $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}") stable" | \
+          sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+        sudo apt-get update
+
+        sudo apt-get install python3 docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+    - name: run formatter
+      run: |
+        cd ${{ github.workspace }}
+        python3 build/builder.py format docker
+
+    - name: check if there is a style violation
+      run: |
+        git diff > output.txt
+        if [ -s output.txt ]; then
+          echo "error: some codes violate our code style."
+          cat output.txt
+          exit 1
+        fi
+
+  build-on-linux:
+    name: build on linux
+    runs-on: ubuntu-22.04
+    steps:
+    - name: checkout repository codes
+      uses: actions/checkout@v4
+
+    - name: cache APT packages
+      uses: actions/cache@v4
+      with:
+        path: /var/cache/apt/archives
+        key: ${{ runner.os }}-apt-build-${{ hashFiles('/etc/apt/sources.list.d/**') }}
+        restore-keys: |
+          ${{ runner.os }}-apt-build-
+
+    - name: install native dependencies
+      run: |
+        sudo apt-get update
+        sudo apt install -y python3 python3-pip cmake wget graphviz clang clang-format clang-tidy
+
+    - name: cache Bison binary
+      if: inputs.flex-bison
+      uses: actions/cache@v4
+      id: bison-binary-cache
+      with:
+        path: |
+          /usr/local/bin/bison
+          /usr/local/lib/liby.a
+          /usr/local/share/bison
+          /usr/local/share/man/man1/bison.1
+        key: ${{ runner.os }}-bison-binary-3.8.2
+
+    - name: install Flex and Bison
+      if: inputs.flex-bison
+      run: |
+        sudo apt install -y flex
+        if [ "${{ steps.bison-binary-cache.outputs.cache-hit }}" != "true" ]; then
+          wget http://ftp.gnu.org/gnu/bison/bison-3.8.2.tar.gz
+          tar -zxf bison-3.8.2.tar.gz
+          cd bison-3.8.2
+          ./configure
+          make -j"$(nproc)"
+          sudo make install
+          cd ..
+          rm -rf bison-3.8.2 bison-3.8.2.tar.gz
+        fi
+        if [ -f /usr/bin/bison ]; then
+          sudo mv /usr/bin/bison /usr/bin/bison-prev
+        fi
+        sudo ln -sf /usr/local/bin/bison /usr/bin/bison
+        bison --version
+
+    - name: build in release mode
+      run: |
+        export C=clang CXX=clang++
+        cmake -S ${{ github.workspace }}/build -B ${{ github.workspace }}/out/build -DCMAKE_BUILD_TYPE=Release
+        cmake --build ${{ github.workspace }}/out/build --parallel
+
+    - name: test
+      if: inputs.test-command != ''
+      run: ${{ inputs.test-command }}
+
+    - name: build package
+      if: inputs.package
+      id: package
+      run: |
+        cpack --config ${{ github.workspace }}/out/build/CPackConfig.cmake
+        zip=$(ls ${{ github.workspace }}/out/build/package/*.zip)
+        echo "name=$(basename "$zip" .zip)" >> "$GITHUB_OUTPUT"
+        echo "path=$zip" >> "$GITHUB_OUTPUT"
+
+    - name: upload package
+      if: inputs.package
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.package.outputs.name }}
+        path: ${{ steps.package.outputs.path }}
+        if-no-files-found: error
+
+  build-on-macos:
+    name: build on macos
+    runs-on: macos-15
+    steps:
+    - name: checkout repository codes
+      uses: actions/checkout@v4
+
+    - name: setup xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: "16.4.0"
+
+    - name: cache homebrew packages
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/Library/Caches/Homebrew
+          /opt/homebrew/Cellar
+        key: ${{ runner.os }}-brew-${{ hashFiles('**/Brewfile') }}-cmake-wget-bison-flex-graphviz
+        restore-keys: |
+          ${{ runner.os }}-brew-
+
+    - name: install native dependencies
+      run: |
+        brew unlink python && brew link --overwrite python
+        brew uninstall --force cmake || true
+        brew install cmake wget graphviz
+
+    - name: cache Bison binary
+      if: inputs.flex-bison
+      uses: actions/cache@v4
+      id: bison-binary-cache
+      with:
+        path: |
+          /usr/local/bin/bison
+          /usr/local/lib/liby.a
+          /usr/local/share/bison
+          /usr/local/share/man/man1/bison.1
+        key: ${{ runner.os }}-bison-binary-3.8.2
+
+    - name: install Flex and Bison
+      if: inputs.flex-bison
+      run: |
+        brew install bison flex
+        if [ "${{ steps.bison-binary-cache.outputs.cache-hit }}" != "true" ]; then
+          wget http://ftp.gnu.org/gnu/bison/bison-3.8.2.tar.gz
+          tar -zxf bison-3.8.2.tar.gz
+          cd bison-3.8.2
+          ./configure
+          make -j"$(sysctl -n hw.ncpu)"
+          sudo make install
+          cd ..
+          rm -rf bison-3.8.2 bison-3.8.2.tar.gz
+        fi
+
+    - name: build in release mode
+      run: |
+        export PATH="$PATH:/usr/local/opt/flex/bin:/usr/local/opt/bison/bin"
+        export C=clang CXX=clang++
+        cmake -S ${{ github.workspace }}/build -B ${{ github.workspace }}/out/build -DCMAKE_BUILD_TYPE=Release
+        cmake --build ${{ github.workspace }}/out/build --parallel
+
+    - name: test
+      if: inputs.test-command != ''
+      run: ${{ inputs.test-command }}
+
+    - name: build package
+      if: inputs.package
+      id: package
+      run: |
+        cpack --config ${{ github.workspace }}/out/build/CPackConfig.cmake
+        zip=$(ls ${{ github.workspace }}/out/build/package/*.zip)
+        echo "name=$(basename "$zip" .zip)" >> "$GITHUB_OUTPUT"
+        echo "path=$zip" >> "$GITHUB_OUTPUT"
+
+    - name: upload package
+      if: inputs.package
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.package.outputs.name }}
+        path: ${{ steps.package.outputs.path }}
+        if-no-files-found: error
+
+  build-on-windows:
+    name: build on windows
+    runs-on: windows-2022
+    steps:
+    - name: checkout repository codes
+      uses: actions/checkout@v4
+
+    - name: add msbuild to PATH
+      uses: microsoft/setup-msbuild@v1.1
+
+    - name: cache FlexBison zip
+      if: inputs.flex-bison
+      uses: actions/cache@v4
+      with:
+        path: ${{ github.workspace }}\flex_bison\flex_bison.zip
+        key: ${{ runner.os }}-flexbison-2.5.25
+
+    - name: install Flex and Bison
+      if: inputs.flex-bison
+      shell: pwsh
+      run: |
+        $dir = "${{ github.workspace }}\flex_bison"
+        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        if (-Not (Test-Path "$dir\flex_bison.zip")) {
+          Invoke-WebRequest -Uri "https://github.com/lexxmark/winflexbison/releases/download/v2.5.25/win_flex_bison-2.5.25.zip" -OutFile "$dir\flex_bison.zip"
+        }
+        Expand-Archive -Force "$dir\flex_bison.zip" -DestinationPath $dir
+        Rename-Item "$dir\win_flex.exe" flex.exe
+        Rename-Item "$dir\win_bison.exe" bison.exe
+        Add-Content $env:GITHUB_PATH $dir
+
+    - name: build in release mode
+      shell: pwsh
+      run: |
+        cmake -S ${{ github.workspace }}\build -B ${{ github.workspace }}\out\build -G "Visual Studio 17 2022" -A x64
+        cmake --build ${{ github.workspace }}\out\build --config Release --parallel
+
+    - name: build package
+      if: inputs.package
+      id: package
+      shell: pwsh
+      run: |
+        # call CMake's cpack by full path: Chocolatey on the runner ships another `cpack`.
+        $cpack = Join-Path (Split-Path (Get-Command cmake).Source) cpack.exe
+        & $cpack --config ${{ github.workspace }}\out\build\CPackConfig.cmake -C Release
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $zip = Get-ChildItem ${{ github.workspace }}\out\build\package\*.zip | Select-Object -First 1
+        "name=$($zip.BaseName)" >> $env:GITHUB_OUTPUT
+        "path=$($zip.FullName)" >> $env:GITHUB_OUTPUT
+
+    - name: upload package
+      if: inputs.package
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.package.outputs.name }}
+        path: ${{ steps.package.outputs.path }}
+        if-no-files-found: error

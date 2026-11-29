@@ -13,6 +13,7 @@ set(SHOW_CMAKE_VARIABLES 1)
 include("${CMAKE_CURRENT_LIST_DIR}/variables.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/compileOptions.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/cmakeCommands.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/package.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/postScript.cmake")
 
 message("┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓")
