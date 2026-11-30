@@ -95,6 +95,23 @@ since similar helpers live in `indep`, `memlite` and `core`. Grep the public hea
 Tests are expected for behavioural changes. See
 [the testing guide](https://byeol.io/ref/generated/ko/an-testing-guide.html).
 
+Pin other byeolang repositories to a release tag. When a `FetchContent_Declare` pulls
+in one of them, set `GIT_TAG` to a release tag (`vX.Y.Z`) that is on that repository's
+`release` or `stable` branch, and set `GIT_SHALLOW TRUE`:
+
+```cmake
+FetchContent_Declare(
+    stela_dep
+    SOURCE_SUBDIR build
+    GIT_REPOSITORY https://github.com/byeolang/stela/
+    GIT_TAG v0.1.8
+    GIT_SHALLOW TRUE)
+```
+
+Do not pin a commit hash or a branch name. A branch moves under you, and a hash can
+point at code that was never released and cannot be fetched shallowly. If you need a
+change that is not released yet, release that repository first and then move the tag.
+
 ---
 
 ## Commits
