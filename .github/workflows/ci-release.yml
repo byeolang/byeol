@@ -10,7 +10,7 @@ on:
 
 jobs:
   ci:
-    uses: byeolang/build-common/.github/workflows/build.yml@v0.1.11
+    uses: byeolang/build-common/.github/workflows/build.yml@v0.1.12
     with:
       flex-bison: true
       # builder.py test rebuilds in build/, while the shared workflow builds in out/build.
