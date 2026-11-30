@@ -2,7 +2,7 @@ name: CI for release
 
 on:
   push:
-    branches: [ release ]
+    branches: [ release, 'rc/**' ]
   pull_request:
     branches: [ release ]
   # ci-stable runs this same workflow.
