@@ -1,5 +1,47 @@
 # Changelogs
 
+## v0.2.13 Mana Update
+released on 12-01 2026
+
+Byeol source files now declare modules with `pod` in place of `pack`. stela
+and flagStacker moved to their own repositories, and core follows the
+std::filesystem::path API of indep while reusing its smultimap. The CLI now
+reports errors collected during interpretation, the verbose and
+show-structure flags work again and CRLF sources parse correctly. Releases
+ship as packages that bundle every library, all headers and the docs, and
+builds on Windows and macOS were fixed.
+
+### framework updates
++ style: rename `pack` to `pod`.
+  now, We call Byeol package files as `pod` instead of `pack`.
++ refactor: migrate stela codes to seperate git repository
++ refactor(indep): remove build number
++ feat(flagStacker): move flagStacker to independent external project
++ feat: disassemble coupling to flags and frontend module
++ feat(packLoading): leave error logs when loading is failed
+- fix(core): ask fsystem for a narrow path string in srcSupply
+- fix(parser): resolve Carrage Return at parser
+- fix(worker): hide internal logs if worker set to hide them
+
+### frontend updates
+- fix(cli): verboseFlag doesn't work
+- fix(main): dump logs when exceptions collected during interpretation
+- fix(cli): keep flags set by -S when applying cli flags
+
+### development environment updates
++ refactor(build): remove cmake duplicated settings by using build-common
++ feat(ci): include byeol binary and pod/sys in release artifacts
++ refactor(builder): remove `test` command
++ refactor(builder): optimize codes not to check redundant dependency
++ feat(doc): add images for developement environment
++ feat: sort document order for guide feat(download): complete the document contents
+- fix(doc): configure to fetch stela/indep sources before doxygen
+- fix(frontend): cmake's `project()` func won't be called inside of fetching dependency
+- fix(frontend): remove unused depedency
+- fix(ci): remove `pub` command
+- fix(test): modify TC codes for stacker classes
+- fix: remove _deps folder in build when user build the binary using `builder.py`
+
 ## v0.2.12 Mana Update
 released on 02-16 2026 build#1514
 
