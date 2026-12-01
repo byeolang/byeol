@@ -64,9 +64,9 @@ namespace by {
         auto evalRes = _stacker.take(converted);
         WHEN(evalRes == flag::EXIT_PROGRAM) .ret(ret);
         WHEN(converted.size() > 0) .ret(_reportUnknownFlags(ret, converted));
-        // apply flags after evaluation:
-        _interpreter.setReport(*ret.rpt).setFlag(getFlag());
-        _starter.setFlag(starter::DUMP_ON_EX).setReport(*ret.rpt);
+        // apply flags after evaluation. add them: flags such as -S already set theirs.
+        _interpreter.setReport(*ret.rpt).addFlag(getFlag());
+        _starter.addFlag(starter::DUMP_ON_EX).setReport(*ret.rpt);
 
         {
             defaultSigZone<interpreter> zone(_interpreter);

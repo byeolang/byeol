@@ -28,3 +28,18 @@ TEST_F(cliE2ETest, exampleMikes) {
     ASSERT_EQ(res.res, 17);
     ASSERT_FALSE(res.rpt->inErr());
 }
+
+TEST_F(cliE2ETest, showStructureKeepsItsFlagsAfterEvaluation) {
+    auto res = parse(2, "-S", "testdata/mikes.byeol").run();
+    ASSERT_EQ(res.res, 17);
+    ASSERT_TRUE(cli.getInterpreter().isFlag(interpreter::LOG_STRUCTURE));
+    ASSERT_TRUE(cli.getStarter().isFlag(starter::LOG_STRUCTURE));
+    ASSERT_TRUE(cli.getStarter().isFlag(starter::DUMP_ON_EX));
+}
+
+TEST_F(cliE2ETest, verboseAndShowStructureTogether) {
+    auto res = parse(3, "-v", "-S", "testdata/mikes.byeol").run();
+    ASSERT_EQ(res.res, 17);
+    ASSERT_TRUE(cli.getInterpreter().isFlag(interpreter::LOG_STRUCTURE));
+    ASSERT_TRUE(cli.getInterpreter().isFlag(interpreter::LOG_GRAPH_ON_EX));
+}
