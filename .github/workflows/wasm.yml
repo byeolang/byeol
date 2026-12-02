@@ -1,0 +1,81 @@
+name: wasm
+
+on:
+  # ci-main and ci-release call this workflow.
+  workflow_call:
+
+jobs:
+  # WebAssembly is built only by byeol, so it stays out of the shared workflow.
+  build-for-wasm:
+    name: build for wasm
+    runs-on: ubuntu-22.04
+
+    steps:
+    - name: checkout repository codes
+      uses: actions/checkout@v4
+
+    - name: cache Bison binary
+      uses: actions/cache@v4
+      id: bison-binary-cache
+      with:
+        path: |
+          /usr/local/bin/bison
+          /usr/local/lib/liby.a
+          /usr/local/share/bison
+          /usr/local/share/man/man1/bison.1
+        key: ${{ runner.os }}-bison-binary-wasm-3.8.2
+
+    - name: cache Emscripten
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.emscripten_cache
+          ~/.emscripten
+        key: ${{ runner.os }}-emscripten-${{ hashFiles('**/emsdk-3.1.48') }}
+        restore-keys: |
+          ${{ runner.os }}-emscripten-
+
+    - name: install native dependencies
+      run: |
+        sudo apt-get update
+        sudo apt install -y python3 python3-pip cmake wget flex graphviz clang clang-format clang-tidy zip
+
+    - name: install Bison
+      run: |
+        if [ "${{ steps.bison-binary-cache.outputs.cache-hit }}" != "true" ]; then
+          wget https://ftp.gnu.org/gnu/bison/bison-3.8.2.tar.gz
+          tar -zxf bison-3.8.2.tar.gz
+          cd bison-3.8.2
+          ./configure
+          make -j"$(nproc)"
+          sudo make install
+          cd ..
+          rm -rf bison-3.8.2 bison-3.8.2.tar.gz
+        fi
+        if [ -f /usr/bin/bison ]; then
+          sudo mv /usr/bin/bison /usr/bin/bison-prev
+        fi
+        sudo ln -sf /usr/local/bin/bison /usr/bin/bison
+
+    - name: install emscripten libraries
+      uses: mymindstorm/setup-emsdk@v14
+
+    - name: build wasm
+      run: |
+        emmakeDir=$(dirname "$(which emmake)")
+        export PATH="${EMSDK}/upstream/emscripten:${emmakeDir}:${PATH}"
+        python3 ${{ github.workspace }}/build/builder.py wasm
+
+    - name: build package
+      run: |
+        dir=${{ github.workspace }}/out/package/byeol-wasm
+        mkdir -p "$dir"
+        cp bin/byeol.js bin/byeol.wasm CHANGELOGS.md README.md LICENSE.md "$dir"
+        cd "$dir/.." && zip -r byeol-wasm.zip byeol-wasm
+
+    - name: upload package
+      uses: actions/upload-artifact@v4
+      with:
+        name: byeol-wasm
+        path: ${{ github.workspace }}/out/package/byeol-wasm.zip
+        if-no-files-found: error
