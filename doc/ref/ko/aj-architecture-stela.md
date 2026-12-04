@@ -79,7 +79,7 @@ package "Parser Package" {
 package "AST Package" {
     class "stela" as stela {
         + sub(name) : stela&
-        + add(child) : void
+        + put(child) : void
         + del(name) : void
         + asStr() : string
         + accept(info, visitor) : void
@@ -149,14 +149,13 @@ verStela --|> valStela
 package "Result Hierarchy" {
     abstract class "stela" as stela {
         + sub(name) : stela&
-        + add(child) : void
+        + put(child) : void
         + del(name) : void
         + asStr() : string
         + accept(info, visitor) : void
     }
 
     class "defStela" as defStela
-    class "rootStela" as rootStela
     class "valStela" as valStela
     class "strStela" as strStela
     class "verStela" as verStela
@@ -164,13 +163,12 @@ package "Result Hierarchy" {
     class "nulStela" as nulStela
 }
 
-stelaParser ..> rootStela : Create
+stelaParser ..> defStela : Create
 
 defStela --|> stela
 valStela --|> stela
 arrStela --|> stela
 nulStela --|> stela
-rootStela --|> defStela
 strStela --|> valStela
 verStela --|> valStela
 
@@ -221,32 +219,31 @@ ASSERT_EQ(ver.asPatch(), 8);
 
 <b>트리를 다루는 API</b>
 
-자식은 이름을 key로 하는 `std::map`에 담깁니다. 그래서 이름으로 찾는 `sub(name)` 외에도
+자식은 이름을 key로 담기며, 추가한 순서를 유지합니다. 이름으로 찾는 `sub(name)` 외에도
 n번째 자식을 꺼내는 `sub(index)`, 자식 수를 세는 `len()`, 존재를 확인하는 `has(name)`,
-그리고 직접 순회할 수 있는 `begin()`과 `end()`가 제공됩니다. 트리를 고칠 때는 `add()`와
+그리고 직접 순회할 수 있는 `begin()`과 `end()`가 제공됩니다. 트리를 고칠 때는 `put()`과
 `del()`을 씁니다.
 
-여기서 주의할 점이 두 가지 있습니다. 먼저 `add()`는 자식이 스스로 가진 이름을 key로 삼기
-때문에, 같은 이름의 자식이 이미 있으면 <b>덮어씁니다</b>. 그리고 `sub(name)`은 찾지 못했을 때
+여기서 주의할 점이 두 가지 있습니다. 먼저 `put()`은 자식이 스스로 가진 이름을 key로 삼기
+때문에, 같은 이름의 자식이 이미 있으면 그 자리에서 <b>덮어씁니다</b>. 그리고 `sub(name)`은 찾지 못했을 때
 @ref by::nulStela "nulStela" 를 돌려줄 뿐 트리에 빈 자식을 만들어 두지 않습니다. 조회가 트리를
 바꾸지 않으므로 `has()`로 먼저 확인하지 않고 바로 `sub()`를 불러도 괜찮아요.
 
-자식이 map에 담긴다는 건 순회 순서가 <b>이름의 사전순</b>이라는 뜻이기도 합니다. 원본 소스에
-적힌 순서는 보존되지 않습니다. 배열만은 예외인데, 이는 @ref by::arrStela "arrStela" 에서
-설명합니다.
+순회 순서는 자식을 추가한 순서이므로, 파서가 만든 트리는 원본 소스에 적힌 순서를 그대로
+따릅니다.
 
 ```
 @style: language-cpp verified
-rootStela root("root");
-root.add(new strStela("byeol", "name"));
-root.add(new valStela(3, "count"));
+defStela root("root");
+root.put(new strStela("byeol", "name"));
+root.put(new numStela(3, "count"));
 
 ASSERT_TRUE(root.has("name"));
 ASSERT_EQ(root.len(), 2);
 ASSERT_STREQ(root.sub("name").asStr().c_str(), "byeol");
 
-// 같은 이름으로 add()하면 기존 자식을 덮어씁니다.
-root.add(new valStela(7, "count"));
+// 같은 이름으로 put()하면 기존 자식을 덮어씁니다.
+root.put(new numStela(7, "count"));
 ASSERT_EQ(root.len(), 2);
 ASSERT_EQ(root.sub("count").asInt(), 7);
 
@@ -385,9 +382,7 @@ for(ncnt n = 0; n < deps.len(); ++n)
     ASSERT_EQ(deps.sub(n).asInt(), (n + 1) * 10);
 ```
 
-자식 map은 이름순으로 정렬되므로, 파서는 원소에 `"0000"`, `"0001"` 처럼 0으로 채운 인덱스를
-이름으로 붙여 소스 순서를 유지합니다. 자리수는 @ref by::stelaParser "stelaParser" 의
-`IDX_WIDTH`(현재 4)가 정하며, 그만큼 원소 수의 상한이 됩니다.
+원소는 이름 없이 파싱되므로, 파서가 `"0"`, `"1"`처럼 인덱스를 이름으로 붙입니다.
 
 ---
 
@@ -893,23 +888,22 @@ tstr<stela> root = stelaParser().parse(src);
 ASSERT_TRUE(root);
 
 // 트리를 고친 뒤 다시 쓸 수 있습니다.
-root->sub("pack").add(new strStela("kniz", "author"));
+root->sub("pack").put(new strStela("kniz", "author"));
 
 std::string out = stelaWriter().write(*root);
 ASSERT_TRUE(stelaWriter().writeFile(*root, "manifest.stela"));
 ```
 
-<b>주의</b>: writer는 원본을 그대로 복원하지 않습니다. 주석과 원본의 공백·빈 줄은 제거되고, 자식은
-이름순으로 재배열되어 write됩니다. 아래 예제도 `name`, `ver`, `deps` 순으로 적었지만 출력은
-사전순이 되고, 나중에 추가한 `author`가 맨 앞에 옵니다.
+writer는 주석과 자식의 순서를 유지하지만, 원본을 글자 그대로 복원하지는 않습니다. 공백은
+정리되고 버전은 네 자리로 씁니다. 나중에 추가한 `author`는 맨 끝에 옵니다.
 
 ```
 @style: language-txt verified
 def pack
-    author := "kniz"
-    deps := {1, 2, 3}
     name := "byeol"
-    ver := 0.1.7
+    ver := 0.1.7.0
+    deps := {1, 2, 3}
+    author := "kniz"
 ```
 
 ---
