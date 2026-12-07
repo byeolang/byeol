@@ -198,6 +198,61 @@ TEST_F(assignExprIntegTest, assignForExprDeclaringLocalVariable) {
     ASSERT_EQ(*res->cast<nint>(), 8);
 }
 
+TEST_F(assignExprIntegTest, chainedAssignOfIfExpr) {
+    make()
+        .parse(R"SRC(
+        main() int
+            a := 0
+            b := 0
+            b = a = if true
+                5
+            else
+                6
+            a + b
+    )SRC")
+        .shouldVerified(true);
+
+    str res = run();
+    ASSERT_TRUE(res);
+    ASSERT_EQ(*res.cast<nint>(), 10);
+}
+
+TEST_F(assignExprIntegTest, assignOfIfExprAfterColon) {
+    make()
+        .parse(R"SRC(
+        main() int
+            a := 0
+            if true: a = if true
+                    5
+                else
+                    6
+            a
+    )SRC")
+        .shouldVerified(true);
+
+    str res = run();
+    ASSERT_TRUE(res);
+    ASSERT_EQ(*res.cast<nint>(), 5);
+}
+
+TEST_F(assignExprIntegTest, ifExprAsArgument) {
+    make()
+        .parse(R"SRC(
+        foo(n int) int: n
+        main() int
+            foo(if true
+                5
+            else
+                6
+            )
+    )SRC")
+        .shouldVerified(true);
+
+    str res = run();
+    ASSERT_TRUE(res);
+    ASSERT_EQ(*res.cast<nint>(), 5);
+}
+
 TEST_F(assignExprIntegTest, assignConstNegative) {
     make()
         .negative()

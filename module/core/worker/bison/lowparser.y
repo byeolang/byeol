@@ -146,6 +146,7 @@
 //          normal:
 %type <asNode> expr-inline expr-inline1 expr-inline2 expr-inline3 expr-inline4 expr-inline5 expr-inline6 expr-inline7 expr-inline8 expr-inline9
 %type <asNode> expr-compound all-expr-compound
+%type <asNode> assign-compound
 //          def:
 %type <asNode> def-expr-inline def-expr-compound
 //      stmt:
@@ -308,11 +309,13 @@ expr-inline1: unary { $$ = $1; }
           | unary DOUBLE_DOT unary { $$ = PS.onDefSeq(*$1, *$3); }
 //      compound:
 expr-compound: if { $$ = $1; }
-             | expr-inline9 ASSIGN expr-compound { $$ = PS.onAssign(*$1, *$3); }
-             //| expr-inline9 ASSIGN lambda { $$ = PS.onAssign(*$1, *$3); }
              | for { $$ = $1; }
              | while { $$ = $1; }
              | end { $$ = $1; }
+// kept out of expr-compound, which value positions such as arguments also accept.
+assign-compound: expr-inline9 ASSIGN expr-compound { $$ = PS.onAssign(*$1, *$3); }
+               | expr-inline9 ASSIGN assign-compound { $$ = PS.onAssign(*$1, *$3); }
+               //| expr-inline9 ASSIGN lambda { $$ = PS.onAssign(*$1, *$3); }
 
 block: allstmt { $$ = PS.onBlock($1); }
      | block allstmt { $$ = PS.onBlock($1->cast<blockExpr>(), $2); }
@@ -369,6 +372,7 @@ stmt-inline: expr-inline NEWLINE { $$ = $1; }
 stmt-compound: ret-compound { $$ = $1; }
              | expr-compound { $$ = $1; }
              | matching { $$ = $1; }
+             | assign-compound { $$ = $1; }
 
 //      def:
 def-expr-inline: with-inline { $$ = $1; }
@@ -392,6 +396,7 @@ def-stmt-chain: def-expr-inline { $$ = PS.onDefBlock($1); }
 //      all:
 all-expr-compound: expr-compound { $$ = $1; }
                  | def-expr-compound { $$ = $1; }
+                 | assign-compound { $$ = $1; }
 allstmt: stmt { $$ = $1; }
        | def-stmt { $$ = $1; }
 allstmt-chain: allstmt-chain-item { $$ = PS.onBlock($1); }
