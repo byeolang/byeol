@@ -59,6 +59,9 @@ jobs:
 
     - name: install emscripten libraries
       uses: mymindstorm/setup-emsdk@v14
+      with:
+        # `latest` moved to 7.0.3, whose binaryen fails emcc's own version check.
+        version: 7.0.1
 
     - name: build wasm
       run: |
