@@ -1,6 +1,8 @@
 # stela 모듈 - 경량 설정 언어 {#aj-architecture-stela}
 
-@ref stela 모듈은 byeol 언어의 경량화된 버전으로, manifest나 옵션과 같은 특수 목적용 DSL(Domain Specific Language)입니다.
+@ref stela 모듈은 manifest나 옵션과 같은 특수 목적용 DSL(Domain Specific Language)입니다.
+byeol의 문법을 빌려 왔지만 byeol의 subset은 아닙니다. 쓰기 쉬운 설정 언어가 목표라, byeol에 없는
+표기도 둡니다. 버전 리터럴 `1.0.8`과 배열 안의 이름 없는 `def:`가 그 예입니다.
 Composite 패턴을 사용하여 트리 구조로 설정 데이터를 표현하며, @ref core 모듈의 @ref by::node "node" 와 유사한 구조를 가집니다.
 
 @ref stela 언어는 byeol 언어보다 덜 복잡하므로, <b>@ref core 모듈의 byeol 파서를 보기 전에 @ref stela 파서
@@ -308,7 +310,7 @@ int val = notExist.asInt();          // 0
 
 <b>version 타입</b>
 
-@ref by::stela "stela" 언어는 byeol 언어의 경량화된 언어로, manifest나 옵션과 같은 특수 목적용 언어입니다. version
+version 타입은 byeol에는 없고 stela에만 있는 표기입니다. version
 타입은 `major.minor.patch`에 선택적인 네 번째 자리 `revision`을 더한 형태이며, 범위 표현 또한 가능한 타입입니다.
 
 `revision`은 같은 상위 버전을 다시 낸 횟수를 세며, 위쪽 자리가 하나라도 움직이면 0으로
@@ -383,6 +385,54 @@ for(ncnt n = 0; n < deps.len(); ++n)
 ```
 
 원소는 이름 없이 파싱되므로, 파서가 `"0"`, `"1"`처럼 인덱스를 이름으로 붙입니다.
+
+마지막 원소 뒤에 쉼표를 두어도 됩니다. 원소가 많아 여러 줄로 나눌 때, 닫는 중괄호를 따로 한 줄에
+둘 수 있습니다. 쉼표 없이 `}`만 다음 줄로 내리면 오류입니다.
+
+```
+@style: language-byeol verified
+deps := {
+    10, 20,
+    30,
+}
+```
+
+<b>이름 없는 def</b>
+
+객체의 배열이 필요하면 배열 안에 `def:`를 씁니다. `def:`가 새 객체를 열고, 그 뒤에 쉼표로 이어지는
+`이름 := 값`은 바로 앞 `def:`의 필드가 됩니다. 그 밖의 원소는 평소처럼 배열의 원소입니다.
+
+```
+@style: language-byeol verified
+mirrors := {def: os := "linux", url := "a.zip", def: os := "win", url := "b.zip"}
+```
+
+위 배열은 원소가 2개이며, 각 원소는 `os`와 `url`을 가진 @ref by::defStela "defStela" 입니다.
+`def:`만 쓰면 빈 객체이고, 필드의 값으로 배열을 두어 다시 `def:`를 중첩할 수도 있습니다.
+
+```
+@style: language-cpp verified
+tstr<stela> root = stelaParser().parse(
+    "mirrors := {def: os := \"linux\", url := \"a.zip\", def: os := \"win\", url := \"b.zip\"}\n");
+ASSERT_TRUE(root);
+
+stela& mirrors = root->sub("mirrors");
+ASSERT_EQ(mirrors.len(), 2);
+ASSERT_STREQ(mirrors.sub(1).sub("os").asStr().c_str(), "win");
+```
+
+이름 없는 def는 배열의 원소로만 쓸 수 있습니다. 다른 곳에서는 이름이 없으면 찾을 방법이 없기
+때문입니다. 반대로 이름 없는 def 안에 이름 있는 `def`를 둘 수도 없습니다.
+
+<b>한 줄 def의 구분자</b>
+
+이름 있는 def를 한 줄로 쓸 때도 필드는 쉼표로 구분합니다. 배열과 같은 기호를 쓰도록 맞춘 것으로,
+세미콜론은 쓰지 않습니다.
+
+```
+@style: language-byeol verified
+def pos: x := 1, y := 2
+```
 
 ---
 
