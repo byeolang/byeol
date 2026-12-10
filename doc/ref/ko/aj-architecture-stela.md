@@ -422,7 +422,36 @@ ASSERT_STREQ(mirrors.sub(1).sub("os").asStr().c_str(), "win");
 ```
 
 이름 없는 def는 배열의 원소로만 쓸 수 있습니다. 다른 곳에서는 이름이 없으면 찾을 방법이 없기
-때문입니다. 반대로 이름 없는 def 안에 이름 있는 `def`를 둘 수도 없습니다.
+때문입니다.
+
+`def:` 안에는 이름 있는 def도 한 줄로 둘 수 있습니다. 그 뒤의 필드는 dangling else처럼 가장
+가까운 def에 붙습니다. 배열 밖의 한 줄 def(`def pos: x := 1, def inner: y := 2, z := 3`)와 같은
+규칙입니다.
+
+```
+@style: language-byeol verified
+objs := {def: a := 1, def inner: y := 2, z := 3, def: b := 4}
+```
+
+여기서 `z`는 `inner`의 필드입니다. 바깥 `def:`에 두려면 `:` 대신 개행과 들여쓰기로 씁니다.
+들여쓰기 형식은 블록이 끝나는 곳이 분명하고, 블록이 끝나면 원소도 끝나므로 다음 원소 앞에
+쉼표가 없어도 됩니다.
+
+```
+@style: language-byeol verified
+objs := {
+    def
+        a := 1
+        def inner
+            y := 2
+        z := 3
+    def
+        b := 4
+}
+```
+
+@ref by::stelaWriter "stelaWriter" 는 한 줄로 쓸 수 있는 배열은 한 줄로, 그렇지 않은 원소가
+있으면 위처럼 원소마다 한 줄씩 씁니다.
 
 <b>한 줄 def의 구분자</b>
 
