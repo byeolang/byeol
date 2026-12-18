@@ -2,11 +2,14 @@ message("┏━━━━━━━━━━━━━━━━━━━━━━�
 message("┃ 📦 setting packaging commands ┃")
 message("┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛")
 
-# _by_package_platform returns the `<os>-<arch>` part of a package name.
-# Library packages use `linux`, not `ubuntu`: `ubuntu` is for installers such as `.deb`.
-function(_by_package_platform OUT_PLATFORM)
+# by_get_platform returns the os and the cpu of this build in the words package names use:
+# `linux`, `macos` or `win`, and `x64` or `arm64`. WebAssembly builds give `wasm` and an
+# empty cpu. Library packages use `linux`, not `ubuntu`: `ubuntu` is for installers such
+# as `.deb`.
+function(by_get_platform OUT_OS OUT_ARCH)
     if(EMSCRIPTEN)
-        set(${OUT_PLATFORM} "wasm" PARENT_SCOPE)
+        set(${OUT_OS} "wasm" PARENT_SCOPE)
+        set(${OUT_ARCH} "" PARENT_SCOPE)
         return()
     endif()
 
@@ -27,6 +30,17 @@ function(_by_package_platform OUT_PLATFORM)
         set(_by_arch "arm64")
     endif()
 
+    set(${OUT_OS} "${_by_os}" PARENT_SCOPE)
+    set(${OUT_ARCH} "${_by_arch}" PARENT_SCOPE)
+endfunction()
+
+# _by_package_platform returns the `<os>-<arch>` part of a package name.
+function(_by_package_platform OUT_PLATFORM)
+    by_get_platform(_by_os _by_arch)
+    if(_by_arch STREQUAL "")
+        set(${OUT_PLATFORM} "${_by_os}" PARENT_SCOPE)
+        return()
+    endif()
     set(${OUT_PLATFORM} "${_by_os}-${_by_arch}" PARENT_SCOPE)
 endfunction()
 
@@ -55,6 +69,9 @@ endfunction()
 #
 # Optional arguments:
 # - `NAME`: package base name. Defaults to `PROJECT_NAME`.
+# - `FILE_NAME`: the whole name of the zip and of its top folder, without `.zip`, in
+#   place of `<NAME>-<os>-<arch>`. Use it when the name has to follow another format,
+#   such as byeol's toolchain names. Not with `PORTABLE`.
 # - `HEADER_DIRS`: directories whose `*.hpp`, `*.h` and `*.inl` files are shipped under
 #   `include/`. The directory itself is not part of the path: `module/indep/def.hpp`
 #   in `HEADER_DIRS module` becomes `include/indep/def.hpp`.
@@ -69,7 +86,7 @@ endfunction()
 # fetched by another repository. The including repository packages it instead.
 function(by_package)
     set(options PORTABLE)
-    set(oneValueArgs NAME)
+    set(oneValueArgs NAME FILE_NAME)
     set(multiValueArgs TARGETS HEADER_DIRS HEADER_EXCLUDES DIRECTORIES FILES DOCS)
     cmake_parse_arguments(ARG "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
@@ -170,10 +187,17 @@ function(by_package)
         install(FILES ${ARG_FILES} ${ARG_DOCS} DESTINATION . COMPONENT ${_by_component})
     endif()
 
-    _by_package_platform(_by_platform)
-    set(_by_file_name "${ARG_NAME}-${_by_platform}")
-    if(ARG_PORTABLE)
-        string(APPEND _by_file_name "-portable")
+    if(ARG_FILE_NAME)
+        if(ARG_PORTABLE)
+            message(FATAL_ERROR "by_package: FILE_NAME already is the whole name; drop PORTABLE")
+        endif()
+        set(_by_file_name "${ARG_FILE_NAME}")
+    else()
+        _by_package_platform(_by_platform)
+        set(_by_file_name "${ARG_NAME}-${_by_platform}")
+        if(ARG_PORTABLE)
+            string(APPEND _by_file_name "-portable")
+        endif()
     endif()
 
     set(CPACK_GENERATOR ZIP)
