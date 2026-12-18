@@ -108,6 +108,8 @@ Supported arguments:
 - `TARGETS`: targets to ship. List dependency targets too (for example `indep` in
   stela), so that the package works on its own.
 - `NAME`: package base name. Default: `PROJECT_NAME`.
+- `FILE_NAME`: the whole name of the zip and of its top folder, without `.zip`,
+  replacing `<NAME>-<os>-<arch>`. Not with `PORTABLE`.
 - `HEADER_DIRS`: header roots. The root itself is not part of the path:
   `module/indep/def.hpp` in `HEADER_DIRS module` becomes `include/indep/def.hpp`.
 - `HEADER_EXCLUDES`: directory names skipped in `HEADER_DIRS`. Default: `test`.
@@ -116,19 +118,20 @@ Supported arguments:
 - `PORTABLE`: appends `-portable` to the name. Use it for standalone builds.
 
 `<os>` is `linux`, `macos` or `win`, and `<arch>` is `x64` or `arm64`. WebAssembly
-builds are named `<NAME>-wasm`. Installers such as `.deb` are not made here; they
-use `ubuntu` instead of `linux` in their names.
+builds are named `<NAME>-wasm`. `by_get_platform(<os var> <arch var>)` gives the same
+words, for a project that names more than its package after the platform. Installers
+such as `.deb` are not made here; they use `ubuntu` instead of `linux` in their names.
 
 ## Shared CI workflow
 `.github/workflows/build.yml` is a reusable workflow. It runs only when another
 repository calls it, so build-common itself has no CI. It checks formatting, then
-builds and tests on Linux, macOS and Windows. With `package: true`, it also runs
-CPack and uploads each package as an artifact named after the zip file.
+builds and tests on Linux (x64 and arm64), macOS and Windows. With `package: true`,
+it also runs CPack and uploads each package as an artifact named after the zip file.
 
 ```yaml
 jobs:
   ci:
-    uses: byeolang/build-common/.github/workflows/build.yml@v0.1.11
+    uses: byeolang/build-common/.github/workflows/build.yml@v0.1.12
     with:
       flex-bison: true
       package: true
