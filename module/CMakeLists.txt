@@ -22,12 +22,21 @@ IF(NOT EMSCRIPTEN)
     FetchContent_GetProperties(indep_dep SOURCE_DIR indepSourceDir)
     FetchContent_GetProperties(stela_dep SOURCE_DIR stelaSourceDir)
     FetchContent_GetProperties(flagStacker_dep SOURCE_DIR flagStackerSourceDir)
+
+    set(BY_CHANNEL "release" CACHE STRING "toolchain channel: release or stable")
+    by_get_platform(BY_TOOLCHAIN_OS BY_TOOLCHAIN_ARCH)
+    set(toolchainName
+        "byeol-${BY_VER_MAJOR}.${BY_VER_MINOR}.${BY_VER_PATCH}-${BY_CHANNEL}-${BY_TOOLCHAIN_ARCH}-${BY_TOOLCHAIN_OS}")
+    configure_file(toolchain.stela.in ${CMAKE_BINARY_DIR}/toolchain.stela @ONLY)
+
     by_package(
+        FILE_NAME ${toolchainName}
         TARGETS indep clog meta memlite stela flagStacker core byeol
         HEADER_DIRS
             ${BY_MODULE_DIR}
             ${indepSourceDir}/module
             ${stelaSourceDir}/module
             ${flagStackerSourceDir}/module
-        DIRECTORIES ${BY_POD_OUTPUT_DIRECTORY})
+        DIRECTORIES ${BY_POD_OUTPUT_DIRECTORY}
+        FILES ${CMAKE_BINARY_DIR}/toolchain.stela)
 ENDIF(NOT EMSCRIPTEN)

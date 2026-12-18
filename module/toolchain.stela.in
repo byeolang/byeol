@@ -1,0 +1,8 @@
+def header
+    schemaVer := 1
+    ver := @BY_VER_MAJOR@.@BY_VER_MINOR@.@BY_VER_PATCH@
+    arch := "@BY_TOOLCHAIN_ARCH@"
+    os := "@BY_TOOLCHAIN_OS@"
+
+def byeol
+    path := "./byeol@CMAKE_EXECUTABLE_SUFFIX@"
