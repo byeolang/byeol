@@ -47,7 +47,7 @@ namespace by {
         cmdResult res = _stacker.work(converted);
         ret.res = res.getStatus();
         WHEN(res.getCode().empty()) .ret((std::cout << res.getMessage(), ret));
-        ret.rpt->add(nerr::newErr(UNKNOWN_OPTION, &res.getMessage()));
+        ret.rpt->add(nerr::newErr(UNKNOWN_OPTION, res.getMessage().c_str()));
         ret.rpt->log();
         ret.res = -1;
         return ret;
