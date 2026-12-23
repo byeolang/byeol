@@ -10,23 +10,8 @@ namespace by {
 
     me::cli(errReport& rpt): super(*new errReport()), _stacker(*this) {}
 
-    namespace {
-        std::string _joinString(const flagArgs& v) {
-            std::string ret;
-            nint first = 1;
-            for(const auto& s: v)
-                ret += (first-- ? "" : ", ") + s;
-            return ret;
-        }
-
-        programRes _reportUnknownFlags(programRes& res, const flagArgs& remains) {
-            auto options = _joinString(remains);
-            res.rpt->add(nerr::newErr(UNKNOWN_OPTION, &options));
-            res.rpt->log();
-            res.res = -1;
-            return res;
-        }
-    }
+    me::cli(const me& rhs):
+        super(rhs), _rpt(rhs._rpt), _interpreter(rhs._interpreter), _starter(rhs._starter), _stacker(*this) {}
 
     namespace {
         nbool _isWhiteSpace(const std::string& it) {
@@ -47,8 +32,6 @@ namespace by {
         }
     }
 
-    const flags& me::getFlags() const { return _stacker.getFlags(); }
-
     interpreter& me::getInterpreter() { return _interpreter; }
 
     starter& me::getStarter() { return _starter; }
@@ -61,22 +44,26 @@ namespace by {
         _starter.rel();
         programRes ret{getReport(), 0};
 
-        auto evalRes = _stacker.take(converted);
-        WHEN(evalRes == flag::EXIT_PROGRAM) .ret(ret);
-        WHEN(converted.size() > 0) .ret(_reportUnknownFlags(ret, converted));
+        cmdResult res = _stacker.work(converted);
+        ret.res = res.getStatus();
+        WHEN(res.getCode().empty()) .ret((std::cout << res.getMessage(), ret));
+        ret.rpt->add(nerr::newErr(UNKNOWN_OPTION, &res.getMessage()));
+        ret.rpt->log();
+        ret.res = -1;
+        return ret;
+    }
+
+    nint me::eval() {
+        errReport& rpt = getReport();
         // apply flags after evaluation. add them: flags such as -S already set theirs.
-        _interpreter.setReport(*ret.rpt).addFlag(getFlag());
-        _starter.addFlag(starter::DUMP_ON_EX).setReport(*ret.rpt);
+        _interpreter.setReport(rpt).addFlag(getFlag());
+        _starter.addFlag(starter::DUMP_ON_EX).setReport(rpt);
 
         {
             defaultSigZone<interpreter> zone(_interpreter);
             _interpreter.work();
         }
-
-        if(!_interpreter.isVerified()) {
-            ret.res = -1;
-            return ret;
-        }
+        WHEN(!_interpreter.isVerified()) .ret(-1);
 
         str res;
         {
@@ -84,9 +71,10 @@ namespace by {
             res = _starter.setTask(_interpreter.getSubPod()).work();
         }
 
+        nint ret = 0;
         if(res) {
-            if(res->isSub<nInt>()) ret.res = *res->cast<nint>();
-            else if(res->isSub<baseErr>()) ret.res = -1;
+            if(res->isSub<nInt>()) ret = *res->cast<nint>();
+            else if(res->isSub<baseErr>()) ret = -1;
         }
 
 #ifdef __EMSCRIPTEN__

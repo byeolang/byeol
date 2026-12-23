@@ -1,7 +1,7 @@
 /// @file
 #pragma once
 
-#include "flagStacker/flag/flag.hpp"
+#include "flagStacker.hpp"
 #include "frontend/common/dep.hpp"
 
 namespace by {
@@ -17,15 +17,11 @@ namespace by {
      *      // frontend --version
      *  @endcode
      */
-    class verFlag: public flag {
-        BY(ME(verFlag, flag))
+    class byeolVerFlag: public verFlag {
+        BY(ME(byeolVerFlag, verFlag))
 
     public:
-        const nchar* getName() const override;
         const nchar* getDescription() const override;
-
-    protected:
-        const strings& _getRegExpr() const override;
-        res _onTake(const flagArgs& tray) const override;
+        cmdResult run(const flagArgs& tray, stacker& s) override;
     };
 }

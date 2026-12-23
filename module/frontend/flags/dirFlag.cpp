@@ -22,7 +22,7 @@ namespace by {
         return inner;
     }
 
-    me::res me::_onTake(const flagArgs& tray) const {
+    me::res me::_onTake(const flagArgs& tray, stacker&) {
         parser& ps = _cli.getInterpreter().getParser();
         tnarr<srcSupply> supplies;
         for(const auto& dirPath: tray)

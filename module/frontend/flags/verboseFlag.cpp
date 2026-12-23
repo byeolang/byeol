@@ -23,7 +23,7 @@ namespace by {
         return inner;
     }
 
-    me::res me::_onTake(const flagArgs&) const {
+    me::res me::_onTake(const flagArgs&, stacker&) {
         nint flag = interpreter::DUMP_ON_EX | interpreter::GUARD | interpreter::INTERNAL | interpreter::LOG_ON_END |
             interpreter::LOG_GRAPH_ON_EX;
         _cli.setFlag(flag);

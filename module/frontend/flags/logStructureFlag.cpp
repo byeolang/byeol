@@ -21,7 +21,7 @@ namespace by {
         return inner;
     }
 
-    me::res me::_onTake(const flagArgs&) const {
+    me::res me::_onTake(const flagArgs&, stacker&) {
         _cli.getInterpreter().addFlag(interpreter::LOG_STRUCTURE);
         _cli.getStarter().addFlag(starter::LOG_STRUCTURE);
         return MATCH;

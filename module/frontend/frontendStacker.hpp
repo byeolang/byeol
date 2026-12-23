@@ -4,6 +4,9 @@
 #include "frontend/common/dep.hpp"
 
 namespace by {
+
+    struct cli;
+
     class frontendStacker: public stacker {
         BY(ME(frontendStacker, stacker))
 
@@ -12,6 +15,7 @@ namespace by {
 
     protected:
         void _initFlags(flags& tray) const override;
+        cmdResult _onNoCommand() override;
 
     private:
         cli& _cli;

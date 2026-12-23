@@ -6,11 +6,17 @@ include(FetchContent) # requires 3.14
 #   FetchContext could overwrites parent context(e.g. cmake variables),
 #   so I have to declare mine first.
 FetchContent_Declare(
+    indep_dep
+    SOURCE_SUBDIR build
+    GIT_REPOSITORY https://github.com/byeolang/indep/
+    GIT_TAG 2ff4d165e5d300abf9bc49729d86188781c1f2e4
+    GIT_SHALLOW FALSE)
+FetchContent_Declare(
     stela_dep
     SOURCE_SUBDIR build
     GIT_REPOSITORY https://github.com/byeolang/stela/
-    GIT_TAG v0.1.8
-    GIT_SHALLOW TRUE)
+    GIT_TAG b7c4e16cacc1194404e02f7c6023d8bc1ea8e26e
+    GIT_SHALLOW FALSE)
 FetchContent_MakeAvailable(stela_dep)
 
 set(moduleName "core")

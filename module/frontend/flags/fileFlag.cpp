@@ -26,7 +26,7 @@ namespace by {
         return inner;
     }
 
-    me::res me::_onTake(const flagArgs& tray) const {
+    me::res me::_onTake(const flagArgs& tray, stacker&) {
         for(const auto& filePath: tray)
             _cli.getInterpreter().getParser().addSupply(*new fileSupply(filePath));
         return MATCH;

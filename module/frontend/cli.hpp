@@ -45,14 +45,17 @@ namespace by {
     public:
         cli();
         cli(errReport& rpt);
+        /** the copy gets a stacker of its own, whose flags refer to the copy. */
+        cli(const me& rhs);
 
     public:
-        const flags& getFlags() const;
-
         interpreter& getInterpreter();
         const interpreter& getInterpreter() const BY_CONST_FUNC(getInterpreter());
         starter& getStarter();
         const starter& getStarter() const BY_CONST_FUNC(getStarter());
+
+        /** @brief runs the sources the flags gave. @return the exit code of the program. */
+        nint eval();
 
     protected:
         programRes _onWork() override;

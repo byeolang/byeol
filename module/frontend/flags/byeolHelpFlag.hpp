@@ -1,7 +1,7 @@
 /// @file
 #pragma once
 
-#include "flagStacker/flag/flag.hpp"
+#include "flagStacker.hpp"
 #include "frontend/common/dep.hpp"
 
 namespace by {
@@ -18,21 +18,13 @@ namespace by {
      *      // frontend -h
      *  @endcode
      */
-    class helpFlag: public flag {
-        BY(ME(helpFlag, flag))
+    class byeolHelpFlag: public helpFlag {
+        BY(ME(byeolHelpFlag, helpFlag))
 
     public:
-        helpFlag(cli& c);
-
-    public:
-        const nchar* getName() const override;
         const nchar* getDescription() const override;
 
     protected:
-        const strings& _getRegExpr() const override;
-        res _onTake(const flagArgs& tray) const override;
-
-    private:
-        cli& _cli;
+        std::string _getHeader(const stacker& s) const override;
     };
 }
