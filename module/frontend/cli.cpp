@@ -16,7 +16,7 @@ namespace by {
     namespace {
         nbool _isWhiteSpace(const std::string& it) {
             for(nchar c: it)
-                if(!std::isspace(static_cast<unsigned char>(c))) return false;
+                WHEN(!std::isspace(static_cast<unsigned char>(c))) .ret(false);
 
             return true;
         }

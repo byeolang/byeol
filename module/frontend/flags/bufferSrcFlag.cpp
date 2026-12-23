@@ -24,7 +24,7 @@ namespace by {
     ncnt me::getArgCount() const { return 1; }
 
     me::res me::_onTake(const flagArgs& tray, stacker&) {
-        if(tray.size() < 2) return BY_E("invalid flagArgument size < 2"), EXIT_PROGRAM;
+        WHEN(tray.size() < 2) .err("invalid flagArgument size < 2").ret(EXIT_PROGRAM);
 
         _cli.getInterpreter().getParser().addSupply(*new bufSupply(tray[1]));
         return MATCH;
