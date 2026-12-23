@@ -37,7 +37,7 @@ Byeol 프로젝트는 여러 개의 GitHub 저장소로 나뉘어 있습니다. 
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
 | indep        | 플랫폼 추상화 계층입니다. 파일시스템, 동적 로딩, 프로세스 생성처럼 운영체제마다 다른 기능을 감싸며, 조건부 컴파일이 허용되는 유일한 곳입니다. |
 | stela        | 설정에 중점을 둔 특수목적 언어입니다. 언어를 구현하는 데 필요한 로깅, 타입 관리, 메모리 관리 모듈을 함께 담고 있습니다.                    |
-| flagStacker  | 명령행 인자와 플래그를 해석하는 계층입니다. byeol과 launcher가 모두 사용합니다.                                                           |
+| flagStacker  | 명령행 인자를 해석해 명령을 실행하고 결과를 출력하는 계층입니다. byeol과 launcher가 모두 사용합니다.                                        |
 | byeol        | 언어 구현의 본체입니다. AST 처리, 파싱, 검증, 실행을 담당하며 인터프리터 실행파일을 만들어냅니다.                                          |
 | launcher     | 사용자의 진입점이 되는 실행파일입니다. 버전을 해소하고 인터프리터를 실행하는 얇은 프록시 역할을 합니다.                                     |
 | build-common | 여러 저장소가 공유하는 CMake 규칙입니다. 버전 파싱, 컴파일 옵션, 의존성 검사 같은 공통 설정을 한곳에서 관리합니다.                          |
@@ -65,22 +65,20 @@ skinparam packagePadding 1
 
 rectangle "build-common" as bc
 
-package "인터프리터 계통" {
+package "실행파일" {
   rectangle "byeol" as by
-  rectangle "stela" as st
-}
-
-package "진입점 계통" {
   rectangle "launcher" as la
 }
 
-rectangle "flagStacker" as fs
-rectangle "indep" as id
+package "공용 계층" {
+  rectangle "flagStacker" as fs
+  rectangle "stela" as st
+  rectangle "indep" as id
+}
 
-by -down-> st
 by -down-> fs
 la -down-> fs
-la -down-> id
+fs -down-> st
 st -down-> id
 
 bc .down.> by
@@ -93,9 +91,9 @@ bc .down.> st
 첫째로 <b>의존은 언제나 한 방향</b>입니다. 역방향으로 참조하는 저장소가 하나도 없습니다. 덕분에
 어떤 저장소든 자기보다 아래에 있는 것들만 알면 되고, 위에서 무슨 일이 벌어지는지 몰라도 됩니다.
 
-둘째로 <b>indep이 유일한 공통 뿌리</b>입니다. 인터프리터 계통과 진입점 계통은 서로 다른 길을
-가지만 결국 둘 다 indep으로 수렴합니다. 플랫폼 추상화를 한 곳에서만 관리하겠다는 의도가 그대로
-드러나는 지점이죠.
+둘째로 <b>공용 계층은 한 줄로 이어집니다</b>. 실행파일은 flagStacker만 가져오고, stela와 indep은
+그 뒤를 따라 들어옵니다. 여러 실행파일이 같은 버전을 쓰게 되고, 플랫폼 추상화도 맨 아래의 indep
+한 곳에서만 관리됩니다.
 
 셋째로 <b>byeol과 launcher는 서로를 모릅니다</b>. 둘 사이에는 코드 수준의 의존이 전혀 없습니다.
 같은 하위 저장소를 공유할 뿐, 서로를 참조하지 않죠. 두 실행파일은 오직 런타임에 프로세스를
@@ -108,22 +106,22 @@ bc .down.> st
 고정되어 있어서, 상위 저장소가 명시적으로 올리기 전까지는 하위 저장소의 변경이 흘러들어오지
 않습니다.
 
-선언이 놓이는 위치에도 규칙이 있습니다. 저장소 최상단에 모아두지 않고, <b>그 의존을 실제로
-필요로 하는 모듈이 직접 선언</b>합니다. 예를 들어 stela를 필요로 하는 것은 @ref core 이므로 core의
-CMakeLists.txt가 stela를 가져오고, 플래그 해석이 필요한 것은 @ref frontend 이므로 frontend가
-flagStacker를 가져옵니다. 그래서 CMakeLists.txt만 읽어도 어느 모듈이 무엇을 필요로 하는지 알 수
-있습니다.
+선언에도 규칙이 있습니다. <b>바로 아래 저장소만 선언</b>하고, 그 저장소가 이미 가져오는 것은 다시
+선언하지 않습니다. 예를 들어 @ref core 는 stela를 직접 쓰지만 byeol은 stela를 선언하지 않습니다.
+flagStacker가 stela를 가져오기 때문입니다. 같은 저장소를 두 곳에서 선언하면 버전도 두 곳에서 맞춰야
+하죠. 어느 모듈이 무엇을 쓰는지는 각 모듈의 CMakeLists.txt가 링크하는 목록에서 알 수 있습니다.
 
-다음은 @ref core 가 stela를 가져오는 실제 선언입니다.
+다음은 byeol이 flagStacker를 가져오는 선언입니다. 여러 모듈이 함께 쓰므로 `module/CMakeLists.txt`에
+있습니다.
 
 ```
 @style: verified language-txt
 FetchContent_Declare(
-    stela_dep
+    flagStacker_dep
     SOURCE_SUBDIR build
-    GIT_REPOSITORY https://github.com/byeolang/stela/
-    GIT_TAG v0.1.7)
-FetchContent_MakeAvailable(stela_dep)
+    GIT_REPOSITORY https://github.com/byeolang/flagStacker/
+    GIT_TAG v0.1.8)
+FetchContent_MakeAvailable(flagStacker_dep)
 ```
 
 `SOURCE_SUBDIR`로 각 저장소의 `build` 디렉토리를 진입점으로 지정한다는 점을 눈여겨보세요. 모든

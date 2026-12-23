@@ -290,15 +290,14 @@ pin이 태그를 가리키고 있으므로, 태그가 존재하기 전까지 상
 
 ### pin이 걸린 위치
 
-각 pin은 상위 저장소의 CMake 파일 안에 `FetchContent_Declare(...)` 블록의 `GIT_TAG`
-줄로 존재합니다. 갱신은 그 줄의 태그 이름을 바꾸는 커밋 하나면 됩니다.
+버전은 상위 저장소의 CMake 파일에서 `FetchContent_Declare(...)`의 `GIT_TAG`에 적습니다. 하위
+저장소를 올리려면 이 태그 이름만 바꿔 커밋하면 됩니다.
 
 | 상위 → 하위 | 파일 |
 |-------------|------|
-| byeol → stela | `module/core/CMakeLists.txt` |
-| byeol → flagStacker | `module/frontend/CMakeLists.txt` |
-| launcher → indep | `module/launcher/CMakeLists.txt` |
+| byeol → flagStacker | `module/CMakeLists.txt` |
 | launcher → flagStacker | `module/launcher/CMakeLists.txt` |
+| flagStacker → stela | `module/flagStacker/CMakeLists.txt` |
 | stela → indep | `module/clog/CMakeLists.txt` |
 
 `build-common`은 예외입니다. `FetchContent`가 아니라 <b>git subtree</b>로 byeol
