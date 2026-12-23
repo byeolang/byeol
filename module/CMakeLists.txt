@@ -1,8 +1,19 @@
 CMAKE_MINIMUM_REQUIRED(VERSION 3.14)
 
-include(FetchContent)
+include(FetchContent) # requires 3.14
 
 message("building ${CMAKE_CURRENT_SOURCE_DIR}...")
+
+# flagStacker:
+#   it brings the stela and indep it was tested with, and core uses those. declaring them here
+#   again would only let the versions drift apart.
+FetchContent_Declare(
+    flagStacker_dep
+    SOURCE_SUBDIR build
+    GIT_REPOSITORY https://github.com/byeolang/flagStacker/
+    GIT_TAG af90ce84a0ec0937b2f3769815108d385d62a9c9
+    GIT_SHALLOW FALSE)
+FetchContent_MakeAvailable(flagStacker_dep)
 
 #   In fact, this lists shows like REVERSED stack diagram.
 #   it depicts the exactly dependencies for which program should be come first.

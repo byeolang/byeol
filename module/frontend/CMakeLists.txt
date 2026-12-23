@@ -1,18 +1,5 @@
 CMAKE_MINIMUM_REQUIRED(VERSION 3.14)
 
-include(FetchContent) # requires 3.14
-
-# fetching flagStacker(0.1.0) dependency:
-#   FetchContext shares parent context(e.g. cmake variables),
-#   so I have to declare it at first.
-FetchContent_Declare(
-    flagStacker_dep
-    SOURCE_SUBDIR build
-    GIT_REPOSITORY https://github.com/byeolang/flagStacker/
-    GIT_TAG af90ce84a0ec0937b2f3769815108d385d62a9c9
-    GIT_SHALLOW FALSE)
-FetchContent_MakeAvailable(flagStacker_dep)
-
 set(moduleName "byeol")
 set(dependencies ${dependencies} core)
 
