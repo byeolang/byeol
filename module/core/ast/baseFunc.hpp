@@ -1,7 +1,9 @@
 /// @file
 #pragma once
 
+#include "core/ast/modifier/modifier.hpp"
 #include "core/ast/node.hpp"
+#include "core/ast/src/src.hpp"
 #include "core/type/mgdType.hpp"
 
 namespace by {

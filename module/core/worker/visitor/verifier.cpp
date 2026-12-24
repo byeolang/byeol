@@ -1,5 +1,7 @@
 #include "core/worker/visitor/verifier.hpp"
 #include "core/ast.hpp"
+#include "core/bridge/c/bind/cBinding.hpp"
+#include "core/bridge/c/bind/cFunc.hpp"
 #include "core/builtin/scalar.hpp"
 #include "core/frame/frame.hpp"
 #include "core/frame/starter.hpp"
@@ -448,33 +450,7 @@ namespace by {
                          OR.myExErr(me, FUNC_REDIRECTED_OBJ)
                              .ret(true);
 
-        _STEP("check func duplication");
-        const nbicontainer& top = meObj.getShares().getContainer();
-        ncnt len = me.getParams().len();
-        const node* errFound = top.get([&](const std::string& key, const node& val) {
-            WHEN(key != i.name) .ret(false);
-            WHEN(&val == &me) .ret(false);
-
-            // this has same name on shares, but it's not func! it's not valid.
-            // this could be an origin obj.
-            const baseFunc& cast = val.cast<baseFunc>() OR.ret(true);
-            const params& castPs = cast.getParams();
-            WHEN(castPs.len() != len) .ret(false);
-
-            for(int n = 0; n < castPs.len(); n++) {
-                str lhs = castPs[n].getOrigin().infer();
-                str rhs = me.getParams()[n].getOrigin().infer();
-                WHEN(lhs->getType() != rhs->getType()) .ret(false);
-            }
-
-            return true;
-        });
-        if(errFound) BY_WHEN.myExErr(me, ALREADY_DEFINED_FUNC, i.name.c_str());
-
-        //  obj or property shouldn't have same name to any func.
-        _STEP("check func has same name to field");
-        if(meObj.getOwns().get(i.name) TO(template cast<baseObj>()))
-            BY_WHEN.myExErr(me, ALREADY_DEFINED_IDENTIFIER, i.name.c_str());
+        _verifyDuplication(i, me, meObj);
 
         _STEP("main func return type should be int or void");
         if(i.name == starter::MAIN) {
@@ -537,14 +513,80 @@ namespace by {
     void me::_prepare() {
         super::_prepare();
         _recentLoops.clear();
+        _cFuncs.clear();
+        _cDefs.clear();
         _orgs.clear(); // objs of the previous task may have been released.
     }
 
     void me::_onEndWork() {
+        // the expander verifies each statement alone. fields of structs aren't known yet then.
+        if(getTask() TO(template isSub<pod>())) _verifyC();
+
         for(baseObj* org: _orgs)
             org->setState(VERIFIED);
 
         super::_onEndWork();
+    }
+
+    void me::_settleElem(node* type) {
+        arr& container = type TO(template cast<arr>()) OR.ret();
+        param& elem = ((ntype&) container.getType()).getParams()[0];
+        if(elem.getOrigin().isSub<getExpr>()) {
+            str settled = elem.getOrigin().as<node>();
+            if(settled) elem.setOrigin(*settled);
+        }
+        _settleElem((node*) &elem.getOrigin());
+    }
+
+    void me::_verifyC() {
+        for(const tstr<cFunc>& e: _cFuncs)
+            ((cFunc&) *e).link(getReport());
+        for(const str& e: _cDefs)
+            cBinding::verify(*e, getReport());
+    }
+
+    void me::_verifyDuplication(const visitInfo& i, const baseFunc& me, const obj& meObj) {
+        _STEP("check func duplication");
+        const nbicontainer& top = meObj.getShares().getContainer();
+        ncnt len = me.getParams().len();
+        const node* errFound = top.get([&](const std::string& key, const node& val) {
+            WHEN(key != i.name) .ret(false);
+            WHEN(&val == &me) .ret(false);
+
+            // this has same name on shares, but it's not func! it's not valid.
+            // this could be an origin obj.
+            const baseFunc& cast = val.cast<baseFunc>() OR.ret(true);
+            const params& castPs = cast.getParams();
+            WHEN(castPs.len() != len) .ret(false);
+
+            for(int n = 0; n < castPs.len(); n++) {
+                str lhs = castPs[n].getOrigin().infer();
+                str rhs = me.getParams()[n].getOrigin().infer();
+                WHEN(lhs->getType() != rhs->getType()) .ret(false);
+            }
+
+            return true;
+        });
+        if(errFound) BY_WHEN.myExErr(me, ALREADY_DEFINED_FUNC, i.name.c_str());
+
+        //  obj or property shouldn't have same name to any func.
+        _STEP("check func has same name to field");
+        if(meObj.getOwns().get(i.name) TO(template cast<baseObj>()))
+            BY_WHEN.myExErr(me, ALREADY_DEFINED_IDENTIFIER, i.name.c_str());
+    }
+
+    nbool me::onVisit(const visitInfo& i, cFunc& me, nbool) {
+        BY_WORKER_GUARD("onVisit(cFunc&)");
+
+        onVisit(i, (cFunc::super&) me, false);
+
+        obj& meObj = coreInternal::getNowFrame() TO(getMe()) TO(template cast<obj>())
+                         OR.myExErr(me, FUNC_REDIRECTED_OBJ)
+                             .ret(true);
+        _verifyDuplication(i, me, meObj);
+
+        _cFuncs.push_back(tstr<cFunc>(me));
+        return true;
     }
 
     void me::onLeave(const visitInfo& i, func& me, nbool) {
@@ -589,6 +631,8 @@ namespace by {
         for(const node& elem: me.subs())
             if(elem.isSub<nVoid>()) BY_WHEN.myExErr(elem, VOID_CANT_DEFINED);
 
+        if(cBinding::get(me)) _cDefs.push_back(me);
+
         _STEP("did user set the name of this object like 'const'?");
         WHEN(util::checkTypeAttr(i.name) == ATTR_CONST && i.name.length() > 1)
             .myExErr(me, ORIGIN_OBJ_CANT_BE_CONST).ret(true);
@@ -612,6 +656,8 @@ namespace by {
         _STEP("cache check");
         for(const auto& e: coreInternal::getCache(me))
             if(!e.second) BY_WHEN.myExErr(me, MAKE_GENERIC_FAIL, e.first.c_str());
+
+        if(cBinding::get(me)) _cDefs.push_back(me);
 
         _STEP("did user set the name of this object like 'const'?");
         WHEN(util::checkTypeAttr(i.name) == ATTR_CONST && i.name.length() > 1)
@@ -697,14 +743,4 @@ namespace by {
 #undef BY_WORKER_GUARD
 #undef _STEP
 
-
-    void me::_settleElem(node* type) {
-        arr& container = type TO(template cast<arr>()) OR.ret();
-        param& elem = ((ntype&) container.getType()).getParams()[0];
-        if(elem.getOrigin().isSub<getExpr>()) {
-            str settled = elem.getOrigin().as<node>();
-            if(settled) elem.setOrigin(*settled);
-        }
-        _settleElem((node*) &elem.getOrigin());
-    }
 } // namespace by

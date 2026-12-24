@@ -4,6 +4,7 @@
 #include "core/ast/args.hpp"
 #include "core/type/typeMaker.hpp"
 #include "core/ast/ctor.hpp"
+#include "core/bridge/c/bind/cMemory.hpp"
 
 namespace by {
 
@@ -19,6 +20,7 @@ namespace by {
         auto& owns = me.getOwns();
         owns.rel();
         owns.add(rhs->getOwns());
+        cMemory::split(me);
         return me;
     }
 

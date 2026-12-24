@@ -191,6 +191,40 @@ PAIRX(ITERATORS_ARENT_SAME_DIRECTION, "these iterators aren't same direction.")
 PAIRX(STRING_IS_NOT_PROPER_TO_OP, "string type isn't suitable to this operators.")
 PAIRX(PARANTHESIS_WAS_TUPLE, "paranthesis was tuple only contains 1 expression")
 
+// c binding:
+PAIRX(CLIB_ONLY_FOR_DEF, "':clib' can be attached only to 'def' which has no type parameters")
+PAIRX(C_WRONG_TARGET, "':c' can be attached only to 'def' or a function without a body, not to a variable")
+PAIRX(C_NOT_TYPE, "`%s` isn't a type. only a typedef or a struct can be bound to 'def'")
+PAIRX(C_NOT_FUNC,
+    "'%s' needs exactly one declaration of a function of C, or a typedef of a pointer to a function. "
+    "a typedef for others goes above the 'def' which has ':clib'")
+PAIRX(C_FUNC_HAS_BODY, "'%s' has a body, but C already has it. remove one of ':c' or the body")
+PAIRX(C_SYNTAX_ERR, "wrong declaration of C: %s")
+PAIRX(C_NOT_SUPPORTED, "calling C isn't supported on this platform")
+PAIRX(C_UNKNOWN_TYPE,
+    "unknown type `%s` of C. is it a typo? if not, write its typedef by ':c' above the 'def' which has ':clib'")
+PAIRX(C_FUNC_WITHOUT_LIB, "which library has `%s`? the 'def' around it needs ':clib'")
+PAIRX(C_LIB_NOT_FOUND, "couldn't load the library `%s`. these were tried:%s")
+PAIRX(C_FUNC_NOT_FOUND, "the library `%s` doesn't have `%s`")
+PAIRX(C_PARAM_LEN_NOT_MATCH, "`%s` of C has %d param(s), but the one of byeol has %d")
+PAIRX(C_PARAM_NOT_MATCH, "param '%s' is '%s', but it can't be `%s` of C%s")
+PAIRX(C_RET_NOT_MATCH, "return type is '%s', but it can't have `%s` of C%s")
+PAIRX(C_WRONG_VARIADIC,
+    "param '%s' is '%s', which can't be passed as `...` of C. use int, ctype.int64, ctype.uint64, ctype.float64, str, "
+    "ctype.ptr, or what has ':c' with a typedef")
+PAIRX(C_ARG_FAILED, "couldn't pass '%s' to `%s` of C. see the error before this")
+PAIRX(C_RET_FAILED, "couldn't take what `%s` of C returned. see the error before this")
+PAIRX(C_WRONG_VALUE, "can't pass %s as `%s` of C")
+PAIRX(C_STR_HAS_NUL, "a string of C ends at the first 0, but this has 0 in the middle. use ctype.buf instead")
+PAIRX(C_NUL_STR, "C returned NULL instead of a string. declare the return type as ctype.ptr and check isNul() first")
+PAIRX(C_TOO_LONG, "length %d is too long for `%s`. it should be %d at most")
+PAIRX(C_FIELD_NOT_EXIST, "'%s' doesn't have the field '%s', which is `%s` in C%s")
+PAIRX(C_FIELD_NOT_MATCH, "field '%s.%s' is '%s', but it can't be `%s` of C%s")
+PAIRX(C_FIELD_EXTRA, "field '%s.%s' isn't in `%s` of C")
+PAIRX(C_CALLBACK_NOT_MATCH, "'%s' is `%s`, but `%s` of C is needed")
+PAIRX(C_CALLED_ON_WRONG_THREAD, "C called a function of byeol on another thread, which isn't supported. it got 0")
+PAIRX(C_NOT_LINKED, "what '%s' is in C isn't known yet. declare all types it uses by ':c'")
+
 // signal:
 PAIRX(SIG_SEGV, "segmentation fault")
 PAIRX(SIG_INT, "external interrupt")

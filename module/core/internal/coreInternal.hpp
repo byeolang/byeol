@@ -16,6 +16,7 @@ namespace by {
     class parser;
     class exprMaker;
     class func;
+    class cFunc;
     class baseCtor;
     class origin;
     class genericOrigin;
@@ -45,6 +46,7 @@ namespace by {
         static void setModifier(baseObj& me, const modifier& mod);
         static void setOrigin(baseObj& me, const baseObj& newOrg);
         static void setOrigin(func& me, const baseObj& newOrg);
+        static void setOrigin(cFunc& me, const baseObj& newOrg);
         static void setOrigin(baseCtor& me, const baseObj& newOrg);
         static void setSubPod(origin& me, const node& subpod);
         static void setSubPod(origin& me, const node* subpod) BY_SIDE_FUNC(subpod, setSubPod(me, *subpod), void());

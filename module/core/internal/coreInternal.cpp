@@ -5,6 +5,7 @@
 #include "core/worker/parser.hpp"
 #include "core/ast/exprs/exprMaker.hpp"
 #include "core/ast/func.hpp"
+#include "core/bridge/c/bind/cFunc.hpp"
 #include "core/ast/genericOrigin.hpp"
 #include "core/ast/exprs/forExpr.hpp"
 #include "core/ast/exprs/getExpr.hpp"
@@ -22,6 +23,8 @@ namespace by {
     void me::setOrigin(baseObj& me, const baseObj& newOrg) { me._org.bind(newOrg); }
 
     void me::setOrigin(func& me, const baseObj& newOrg) { me._org.bind(newOrg); }
+
+    void me::setOrigin(cFunc& me, const baseObj& newOrg) { me._org.bind(newOrg); }
 
     void me::setOrigin(baseCtor& me, const baseObj& newOrg) { me._type.setRet(newOrg); }
 

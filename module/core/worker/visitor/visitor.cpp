@@ -1,4 +1,5 @@
 #include "core/worker/visitor/visitor.hpp"
+#include "core/bridge/c/bind/cFunc.hpp"
 #include "core/ast.hpp"
 #include "core/builtin.hpp"
 #include "core/frame/frame.hpp"

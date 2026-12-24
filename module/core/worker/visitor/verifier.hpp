@@ -1,6 +1,7 @@
 /// @file
 #pragma once
 
+#include "core/bridge/c/bind/cFunc.hpp"
 #include "core/worker/visitor/visitor.hpp"
 #include "core/ast/params.hpp"
 #include "core/frame/frame.hpp"
@@ -108,6 +109,7 @@ namespace by {
         void onTraverse(evalExpr& me, node& subject) override;
         nbool onVisit(const visitInfo& i, func& me, nbool) override;
         void onLeave(const visitInfo& i, func& me, nbool) override;
+        nbool onVisit(const visitInfo& i, cFunc& me, nbool) override;
         nbool onVisit(const visitInfo& i, closure& me, nbool) override;
         void onLeave(const visitInfo& i, closure& me, nbool) override;
         nbool onVisit(const visitInfo& i, ctor& me, nbool) override;
@@ -133,6 +135,8 @@ namespace by {
 
         // @param newInfo is not a heap instance.
         void _verifyMgdFuncImplicitReturn(func& me);
+        void _verifyDuplication(const visitInfo& i, const baseFunc& me, const obj& meObj);
+        void _verifyC();
         /** @brief a name like `b` of `b[]` isn't the same type as `b` until it's resolved. */
         void _settleElem(node* type);
         void _onLeave(const visitInfo& i, const loopExpr& me);
@@ -140,5 +144,7 @@ namespace by {
     private:
         std::vector<loopExpr*> _recentLoops;
         std::vector<baseObj*> _orgs;
+        std::vector<tstr<cFunc>> _cFuncs;
+        std::vector<str> _cDefs; // what `:c` is attached to.
     };
 } // namespace by
