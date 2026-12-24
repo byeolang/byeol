@@ -2438,6 +2438,35 @@ res := openGL().init(win)  # res == 25
 
 ---
 
+### C 함수 브리징 - C++ 코드 없이 C 호출하기
+
+@ref by::tbridger "tbridger" 는 C++로 작성한 pod이 필요합니다. 반면 `bridge/c`는 byeol 코드에 적힌 `:c("선언")`만 보고 실행 중에 C 함수를 호출합니다. 사용법은 가이드 문서의 "C 라이브러리 사용하기"에 있습니다.
+
+```
+@style: language-byeol verified
+:clib("m")
+def math
+    :c("double pow(double x, double y)")
+    pow(x ctype.float64, y ctype.float64) ctype.float64
+```
+
+| 단계 | 담당 | 하는 일 |
+|---|---|---|
+| 파싱 | `annotation`과 파생 클래스 | 이름으로 annotation을 찾아 바로 아래 정의에 적용한다 |
+| 파싱 | `cParser` | 선언 문자열을 `cType`의 트리로 바꾼다 |
+| 검증 | `cSignature` | C와 byeol의 시그니처를 비교하고, 인자마다 변환을 맡을 `cMarshaler`를 고른다 |
+| 검증 | `cLib` | 라이브러리를 열고 함수의 주소를 찾는다 |
+| 실행 | `cFunc`, `cCall` | 인자를 C의 값으로 바꾸고 `indep`의 `nativeCall`로 호출한 뒤, 결과를 되돌린다 |
+| 실행 | `cCallback` | byeol 함수를 C가 부를 수 있는 함수 포인터로 만든다 |
+
+`cType`은 C 타입 하나를 나타내고, `cMarshaler`는 C 타입 하나와 byeol 타입 하나를 잇는 변환 하나를 나타냅니다. `cType`마다 가능한 `cMarshaler` 목록을 갖고 있으므로, 새로운 타입이나 변환은 클래스를 추가해서 지원합니다. verifier나 @ref by::evalExpr "evalExpr" 에 C를 위한 분기를 넣지 않습니다.
+
+`cFunc`는 @ref by::baseFunc "baseFunc" 의 파생 클래스입니다. 그래서 오버로딩, 인자 평가, 함수 값으로 넘기기 같은 기존 동작이 C 함수에도 그대로 적용됩니다.
+
+OS마다 다른 호출 규약은 libffi가 처리합니다. libffi는 `indep`에 정적으로 링크되어 있고 다른 모듈은 `nativeType`, `nativeCall`, `nativeClosure`만 압니다.
+
+---
+
 ## 스코프와 실행 컨텍스트
 
 Byeol의 코드 실행은 @ref by::scope "scope", @ref by::frame "frame", @ref by::frames "frames", @ref by::thread "thread" 가 유기적으로 협력하여 이루어집니다. 이 시스템은 symbol 탐색, 함수 호출, 실행 흐름 관리를 담당합니다.

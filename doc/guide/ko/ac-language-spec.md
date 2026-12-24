@@ -2175,7 +2175,20 @@ main() void
 
 ## Annotation
 
-* ☐  Annotation은 `:` 으로 표현할 예정입니다.
+* ✅ Annotation은 줄 맨 앞에 `:이름(인자)` 로 표현하며, 바로 아래의 정의 하나에 붙습니다.
+* ✅ 여러 줄을 겹쳐 쓸 수 있고, 인자는 고정된 값만 가능합니다.
+* ✅ `:clib` 과 `:c` 로 C 라이브러리의 함수를 바로 호출합니다. 자세한 내용은 @ref ae-c-binding 을 참조하세요.
+* ☐  사용자가 직접 Annotation을 정의하는 기능은 아직 없습니다.
+
+```
+:clib("m")
+def math
+    :c("double pow(double x, double y)")
+    pow(x ctype.float64, y ctype.float64) ctype.float64
+
+main() void
+    print(math.pow(2.0, 10.0) as str)
+```
 
 ---
 
