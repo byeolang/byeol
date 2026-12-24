@@ -10,7 +10,7 @@ namespace by {
     show current version of frontend cli client.)DESC";
     }
 
-    cmdResult me::run(const flagArgs&, stacker&) {
+    cmdRes me::run(const flagArgs&, stacker&) {
         std::stringstream ss;
         ss << "🌟 'byeol' " << buildFeature::version::get() << "\n"
            << "Built on " << buildFeature::date::get() << " (git " << buildFeature::version::getCommitHash() << ", "
@@ -18,6 +18,6 @@ namespace by {
            << "© 2010-" << buildFeature::date::getYear()
            << " Taehun Lee(kniz) and contributors. All rights reserved.\n";
 
-        return cmdResult::success(ss.str());
+        return cmdRes::success(ss.str());
     }
 }

@@ -17,5 +17,5 @@ namespace by {
         tray.push_back(new dirFlag(_cli));
     }
 
-    cmdResult me::_onNoCommand() { return cmdResult::exit(_cli.eval()); }
+    cmdRes me::_onNoCommand() { return cmdRes::exit(_cli.eval()); }
 }

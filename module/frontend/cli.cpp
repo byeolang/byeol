@@ -44,12 +44,7 @@ namespace by {
         _starter.rel();
         programRes ret{getReport(), 0};
 
-        cmdResult res = _stacker.work(converted);
-        ret.res = res.getStatus();
-        WHEN(res.getCode().empty()) .ret((std::cout << res.getMessage(), ret));
-        ret.rpt->add(nerr::newErr(UNKNOWN_OPTION, res.getMessage().c_str()));
-        ret.rpt->log();
-        ret.res = -1;
+        ret.res = _stacker.run(converted);
         return ret;
     }
 

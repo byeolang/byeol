@@ -45,8 +45,8 @@ TEST_F(cliTest, provideNoOptionArgumentEvenIfItWantsNegative) {
     auto res = ep.setReport(*new errReport(false))
                    .setTask(byeolE2ETest::parseFlag(1, "-s"))
                    .work(); // -s expects a trailing argument.
-    ASSERT_EQ(res.res, -1); // no source code provided
-    ASSERT_TRUE(res.rpt->inErr());
+    ASSERT_EQ(res.res, cmdRes::INVALID_ARGUMENT);
+    ASSERT_FALSE(res.rpt->inErr()); // stacker reports it: nothing was interpreted.
 }
 
 TEST_F(cliTest, helloWorld) {
