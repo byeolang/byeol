@@ -52,8 +52,8 @@ namespace by {
         static me* make(const node* it) BY_SIDE_FUNC(make);
 
     private:
-        static me* _make(const func& e);
-        static me* _make(const func* it) BY_SIDE_FUNC(_make) static me* _make(const getExpr& e);
+        static me* _make(const baseFunc& e);
+        static me* _make(const baseFunc* it) BY_SIDE_FUNC(_make) static me* _make(const getExpr& e);
         static me* _make(const getExpr* it) BY_SIDE_FUNC(_make);
         static me* _make(defNestedFuncExpr& e);
         static me* _make(defNestedFuncExpr* it) BY_SIDE_FUNC(_make);

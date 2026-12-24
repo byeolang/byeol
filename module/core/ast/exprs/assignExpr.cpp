@@ -2,6 +2,7 @@
 
 #include "core/frame/thread.hpp"
 #include "core/worker/visitor/visitor.hpp"
+#include "core/ast/closure.hpp"
 #include "core/ast/obj.hpp"
 
 namespace by {
@@ -13,7 +14,12 @@ namespace by {
     str me::eval(const args& a) {
         iter e = _getScopeIterOfLhs(); // e exists. verified.
 
-        str ret = _rhs->as<node>();
+        str ret = closure::make(*_rhs); // `x = obj.method` should remember `obj`.
+        if(!ret) ret = _rhs->as<node>();
+        // a variable keeps its type: `flt = int` stores flt.
+        const node* old = e.getVal();
+        str casted = ret && old && ret->getType() != old->getType() ? ret->asImpli(*old) : str();
+        if(casted) ret = casted;
         e.setVal(*ret);
         BY_I("@%s `%s = %s`", this, e.getKey(), *ret);
         return ret;

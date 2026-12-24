@@ -63,8 +63,7 @@ namespace by {
     const modifier& me::getNewModifier() const { return *_mod; }
 
     str me::_makeNew() {
-        str ret = _onMakeNew();
-        if(baseFunc::isFuncButNotClosure(ret.get())) ret.bind(closure::make(*ret));
-        return ret;
+        str func = closure::make(*getRight()); // `x := obj.method` should remember `obj`.
+        return func ? func : _onMakeNew();
     }
 } // namespace by

@@ -271,3 +271,39 @@ TEST_F(assignExprIntegTest, assignConstNegative) {
 // TODO: assignNegative inheritence
 // TODO: assignDotChain: A.B.name
 // TODO: assignComplexDotChain: B[A.foo() + 3].name
+
+TEST_F(assignExprIntegTest, variableKeepsItsType) {
+    make()
+        .parse(R"SRC(
+        def holder
+            rate flt
+        main() int
+            h := holder()
+            h.rate = 3
+            local := 1.0
+            local = 5
+            ret ((h.rate / 2 + local / 2) * 10) as int
+    )SRC")
+        .shouldVerified(true);
+    ASSERT_EQ(*run()->cast<nint>(), 40);
+}
+
+TEST_F(assignExprIntegTest, methodRemembersItsObj) {
+    make()
+        .parse(R"SRC(
+        plain(n int) int: n
+        def adder
+            base := 0
+            add(n int) int: base + n
+        def holder
+            on := plain
+        main() int
+            a := adder()
+            a.base = 30
+            h := holder()
+            h.on = a.add
+            ret h.on(4)
+    )SRC")
+        .shouldVerified(true);
+    ASSERT_EQ(*run()->cast<nint>(), 34);
+}

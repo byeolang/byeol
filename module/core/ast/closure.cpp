@@ -51,13 +51,13 @@ namespace by {
     const src& me::getSrc() const { return _func ? _func->getSrc() : dumSrc::singleton(); }
 
     me* me::make(const node& e) {
-        if(e.isSub<func>()) return _make((func&) e);
-        if(e.isSub<getExpr>()) return _make((getExpr&) e);
-        if(e.isSub<defNestedFuncExpr>()) return _make((defNestedFuncExpr&) e);
+        WHEN(baseFunc::isFuncButNotClosure(e)) .ret(_make((baseFunc&) e));
+        WHEN(e.isSub<getExpr>()) .ret(_make((getExpr&) e));
+        WHEN(e.isSub<defNestedFuncExpr>()) .ret(_make((defNestedFuncExpr&) e));
         return nullptr;
     }
 
-    me* me::_make(const func& e) {
+    me* me::_make(const baseFunc& e) {
         const baseObj& meObj = thread::get().getNowFrame() TO(getMe()) TO(template cast<baseObj>()) OR.ret(nullptr);
 
         BY_I("make a closure for %s.%s", meObj, e);
@@ -68,12 +68,21 @@ namespace by {
         // TODO: refactor this to not use coreInternal.
         str mayMe = e.getMe() TO(infer());
         frame* fr = mayMe->cast<frame>();
-        tstr<baseObj> meObj = (fr ? fr->getMe() TO(template cast<baseObj>()) : mayMe->cast<baseObj>()) OR.ret(nullptr);
-        baseFunc& cast = coreInternal::onGet(e, *mayMe) TO(template cast<baseFunc>()) OR.ret(nullptr);
+        str found = coreInternal::onGet(e, *mayMe) OR.ret(nullptr);
+        WHEN(!found->isSub<baseFunc>()) .ret(nullptr);
+        // it's evaluated only after it turned out to be a func, because the caller evaluates it again otherwise.
+        // the object can have another func than the one its type has.
+        if(!fr) {
+            mayMe = e.getMe() TO(template as<node>()) OR.ret(nullptr);
+            found = coreInternal::onGet(e, *mayMe) OR.ret(nullptr);
+        }
+        baseFunc& cast = found->cast<baseFunc>() OR.ret(nullptr);
+        tstr<baseObj> meObj =
+            (fr ? fr->getMe() TO(template cast<baseObj>()) : mayMe TO(template cast<baseObj>())) OR.ret(nullptr);
 
         BY_I("make a closure for %s.%s", meObj, cast.getSrc().getName());
         return new me(*meObj, cast);
     }
 
-    me* me::_make(defNestedFuncExpr& e) { return _make(e.eval()->cast<func>()); }
+    me* me::_make(defNestedFuncExpr& e) { return _make(e.eval()->cast<baseFunc>()); }
 } // namespace by
