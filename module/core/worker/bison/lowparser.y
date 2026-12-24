@@ -103,7 +103,7 @@
 %lex-param {yyscan_t scanner}
 %parse-param {yyscan_t scanner}
 %define api.location.type {lloc}
-%expect 8
+%expect 9
 %require "3.8.1"
 
 /*  ============================================================================================
@@ -180,7 +180,7 @@
 %type <asNode> func-call-tuple-item tuple-item
 %type <asNarr> params param-items
 //      type:
-%type <asNode> type
+%type <asNode> type dot-type any-type
 %type <asArgs> typenames typeparams
 //  keyword:
 //      branch:
@@ -296,7 +296,7 @@ expr-inline7: expr-inline6 { $$ = $1; }
           | expr-inline6 NE expr-inline6 { $$ = PS.onNe(*$1, *$3); }
 expr-inline6: expr-inline5 { $$ = $1; }
           | expr-inline6 '|' expr-inline5 { $$ = PS.onBitwiseOr(*$1, *$3); }
-          | expr-inline6 IS type { $$ = PS.onIs(*$1, *$3); }
+          | expr-inline6 IS any-type { $$ = PS.onIs(*$1, *$3); }
           | expr-inline6 _IN_ expr-inline5 { $$ = PS.onIn(*$1, *$3); }
 expr-inline5: expr-inline4 { $$ = $1; }
           | expr-inline5 '^' expr-inline4 { $$ = PS.onBitwiseXor(*$1, *$3); }
@@ -310,7 +310,7 @@ expr-inline2: expr-inline1 { $$ = $1; }
           | expr-inline2 '/' expr-inline1 { $$ = PS.onDiv(*$1, *$3); }
           | expr-inline2 '%' expr-inline1 { $$ = PS.onMod(*$1, *$3); }
 expr-inline1: unary { $$ = $1; }
-          | expr-inline1 AS type { $$ = PS.onAs(*$1, *$3); }
+          | expr-inline1 AS any-type { $$ = PS.onAs(*$1, *$3); }
           | unary DOUBLE_DOT unary { $$ = PS.onDefSeq(*$1, *$3); }
 //      compound:
 expr-compound: if { $$ = $1; }
@@ -500,8 +500,14 @@ type: _VOID_ { $$ = PS.onPrimitive<nVoid>(); }
   }
 
 typeparams: '<' typenames '>' { $$ = $2; }
-typenames: type { $$ = PS.onTypeNames(*$1); }
-         | typenames ',' type { $$ = PS.onTypeNames(*$1, *$3); }
+//          a type inside of other object. only for where nothing but a type may come,
+//          since it can't be told from accessing a property.
+dot-type: name-access { $$ = $1; }
+        | dot-type OPEN_CLOSE_SQUARE_BRACKET { $$ = PS.onGetArray(*$1); }
+any-type: type { $$ = $1; }
+        | dot-type { $$ = $1; }
+typenames: any-type { $$ = PS.onTypeNames(*$1); }
+         | typenames ',' any-type { $$ = PS.onTypeNames(*$1, *$3); }
 
 //  keyword:
 //      branch:
@@ -531,7 +537,7 @@ matchers: matcher-item {
       }
 matcher-item: _IN_ expr-inline5 indentblock {
                 // ??
-          } | IS type indentblock {
+          } | IS any-type indentblock {
                 // ??
           } | matcher-equal-rhs indentblock {
                 // ??
@@ -568,10 +574,10 @@ for: FOR NAME _IN_ expr-inline9 indentblock {
 //          value:
 def-prop-inline: def-prop-without-value { $$ = $1; }
               | def-prop-value { $$ = $1; }
-def-prop-without-value: visibility NAME name-access {
+def-prop-without-value: visibility NAME dot-type {
                         $$ = PS.onDefProp(*$1, *$2, *$3);
                         delete $2;
-                    } | NAME name-access {
+                    } | NAME dot-type {
                         $$ = PS.onDefProp(*$1, *$2);
                         delete $1;
                     } | NAME type {
@@ -622,15 +628,15 @@ def-prop-compound: visibility NAME DEFASSIGN expr-compound {
                }
 
 //          func:
-abstract-func: visibility call-access type {
+abstract-func: visibility call-access any-type {
                 str accessLife(*$2);
                 $$ = PS.onFuncSignature(*$1, *accessLife->cast<getExpr>(), $3);
-           } | call-access type {
+           } | call-access any-type {
                 str accessLife(*$1);
                 $$ = PS.onFuncSignature(*accessLife->cast<getExpr>(), $2);
-           } | visibility type '(' ')' type {
+           } | visibility type '(' ')' any-type {
                 $$ = PS.onFuncSignature(*$1, *$2, $5);
-           } | type '(' ')' type {
+           } | type '(' ')' any-type {
                 $$ = PS.onFuncSignature(*$1, $4);
            }
 
@@ -658,10 +664,10 @@ lambda: lambda-default { $$ = $1; }
       | lambda-deduction {
       // ??
     }
-lambda-default: tuple type indentblock {
+lambda-default: tuple any-type indentblock {
                 // TODO: tuple should be checked whether it's defPropExpr or getExpr.
                 // ??
-            } | params type indentblock {
+            } | params any-type indentblock {
                 tstr<narr> paramsLife(*$1);
                 $$ = PS.onLambda(*$1, *$2, *$3->cast<blockExpr>());
             }
