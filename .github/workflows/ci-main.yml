@@ -92,8 +92,7 @@ jobs:
         sudo $PYTHON ${{github.workspace}}/build/builder.py test
 
   measure-coverage:
-    # the shared workflow builds and tests with clang on every platform.
-    needs: [ci]
+    # it doesn't wait for ci, whose slowest platform would double the time until this is done.
     name: measure code coverage
     runs-on: ubuntu-22.04
 
