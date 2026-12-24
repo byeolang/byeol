@@ -133,6 +133,8 @@ namespace by {
 
         // @param newInfo is not a heap instance.
         void _verifyMgdFuncImplicitReturn(func& me);
+        /** @brief a name like `b` of `b[]` isn't the same type as `b` until it's resolved. */
+        void _settleElem(node* type);
         void _onLeave(const visitInfo& i, const loopExpr& me);
 
     private:

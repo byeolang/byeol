@@ -234,6 +234,9 @@ namespace by {
     void me::onLeave(const visitInfo& i, defPropExpr& me, nbool) {
         BY_WORKER_GUARD("onLeave(defPropExpr&)");
 
+        _STEP("settle the element type of `T[]`");
+        _settleElem(me.getRight());
+
         _STEP("whether the 'type' object has a ctor without any paramters?");
         str eval = me TO(getRight()) TO(infer()) OR.myExErr(me, RHS_IS_NUL).ret();
         WHEN(eval->isSub<baseObj>() && !eval->sub(func::CTOR_NAME, args())) .myExErr(me, DONT_HAVE_CTOR, eval).ret();
@@ -708,4 +711,14 @@ namespace by {
 #undef BY_WORKER_GUARD
 #undef _STEP
 
+
+    void me::_settleElem(node* type) {
+        arr& container = type TO(template cast<arr>()) OR.ret();
+        param& elem = ((ntype&) container.getType()).getParams()[0];
+        if(elem.getOrigin().isSub<getExpr>()) {
+            str settled = elem.getOrigin().as<node>();
+            if(settled) elem.setOrigin(*settled);
+        }
+        _settleElem((node*) &elem.getOrigin());
+    }
 } // namespace by

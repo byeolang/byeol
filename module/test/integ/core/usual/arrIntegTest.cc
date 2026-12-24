@@ -848,3 +848,53 @@ TEST_F(arrIntegTest, arrayLiteralTrailingComma) {
     ASSERT_TRUE(res);
     ASSERT_EQ(*res.cast<nint>(), 3);
 }
+
+TEST_F(arrIntegTest, passAndReturnArrOfCustomObj) {
+    make()
+        .parse(R"SRC(
+        def b
+            age := 11
+        makeAll() b[]
+            ret {b(), b()}
+        sum(all b[]) int
+            all[0].age + all.len()
+        main() int
+            sum(makeAll()) + sum({b()})
+    )SRC")
+        .shouldVerified(true);
+    ASSERT_EQ(*run()->cast<nint>(), 25);
+}
+
+TEST_F(arrIntegTest, passArrOfAnotherObjNegative) {
+    make()
+        .negative()
+        .parse(R"SRC(
+        def a
+            age := 11
+        def b
+            age := 11
+        sum(all b[]) int
+            all[0].age
+        main() int
+            sum({a()})
+    )SRC")
+        .shouldVerified(false);
+}
+
+TEST_F(arrIntegTest, localArrOfCustomTypeAsArg) {
+    make()
+        .parse(R"SRC(
+        def b
+            n int
+        first(it b[]) int: it[0].n
+        main() int
+            objs b[]
+            objs.add(b())
+            objs[0].n = 4
+            first(objs)
+    )SRC")
+        .shouldVerified(true);
+    str res = run();
+    ASSERT_TRUE(res);
+    ASSERT_EQ(*res.cast<nint>(), 4);
+}

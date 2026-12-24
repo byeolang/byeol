@@ -93,6 +93,7 @@ namespace by {
     private:
         nbool _onVisitParams(baseFunc& f, param& p);
         void _onVisitFuncRet(baseFunc& f);
+        void _convergeRet(baseFunc& f, const getExpr& ret);
 
         void _convergeTypes(errReport& rpt);
 

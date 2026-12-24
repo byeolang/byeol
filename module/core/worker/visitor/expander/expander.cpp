@@ -6,6 +6,7 @@
 #include "core/ast/func.hpp"
 #include "core/ast/node.inl"
 #include "core/ast/obj.hpp"
+#include "core/builtin/container/mgd/arr.hpp"
 #include "core/frame/frameInteract.hpp"
 #include "core/frame/thread.hpp"
 #include "core/worker/tworker.inl"
@@ -147,6 +148,10 @@ namespace by {
 
     nbool me::_onVisitParams(baseFunc& f, param& p) {
         node& org = (node&) p.getOrigin();
+        // `T[]`: the type to converge is what it contains.
+        const arr* container = org.cast<arr>();
+        WHEN(container) .ret(_onVisitParams(f, ((ntype&) container->getType()).getParams()[0]));
+
         [[maybe_unused]] const getExpr& isGet = org.cast<getExpr>() OR.ret(false);
 
         // need to converge type:
@@ -160,8 +165,13 @@ namespace by {
     }
 
     void me::_onVisitFuncRet(baseFunc& f) {
-        const getExpr& ret = f.getType().getRet() TO(template cast<getExpr>()) OR.ret();
+        const arr* container = f.getType().getRet() TO(template cast<arr>());
+        const getExpr* ret = f.getType().getRet() TO(template cast<getExpr>());
+        if(container) _onVisitParams(f, ((ntype&) container->getType()).getParams()[0]);
+        else if(ret) _convergeRet(f, *ret);
+    }
 
+    void me::_convergeRet(baseFunc& f, const getExpr& ret) {
         // need to converge return type:
         BY_I("converge type request for ret[%s] of %s", ret.getName(), f);
         tstr<baseConvergence> req = new retConvergence(*_obj.back(), f, ret);
