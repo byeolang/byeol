@@ -41,6 +41,12 @@ PAIRX(NO_SRC, "source code not provided")
 PAIRX(SRC_EMPTY, "source code was empty string.")
 PAIRX(NO_FUNC_REGISTERED, "there is no func info registering")
 
+// annotation:
+PAIRX(ANNOTATION_NOT_EXIST, "there is no annotation named ':%s'")
+PAIRX(ANNOTATION_ARG_NOT_LITERAL, "':%s' takes only literals like a string or a number")
+PAIRX(ANNOTATION_NEEDS_STR, "':%s' needs a string which isn't empty")
+PAIRX(ANNOTATION_TWICE, "':%s' is already attached to this definition")
+
 // starter:
 PAIRX(NO_MAIN_FUNC, "there is 0 or more than 2 main() found.")
 

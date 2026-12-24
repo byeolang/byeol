@@ -33,6 +33,7 @@
     #include "core/ast/args.hpp"
     #include "core/worker/defBlock.hpp"
     #include "core/ast/modifier.hpp"
+    #include "core/worker/annotation.hpp"
 
     typedef void* yyscan_t;
 
@@ -90,6 +91,8 @@
     by::defBlock* asDefBlock;
     by::args* asArgs;
     by::modifier* asModifier;
+    by::annotation* asAnnotation;
+    by::annotations* asAnnotations;
 }
 
 %define api.pure
@@ -155,6 +158,8 @@
 %type <asNode> allstmt-chain allstmt-chain-item
 //          def:
 %type <asNode> def-stmt
+%type <asAnnotation> annotation
+%type <asAnnotations> annotations
 //          decl:
 //      block:
 %type<asNode> block indentblock
@@ -387,6 +392,22 @@ def-expr-compound: with-compound { $$ = $1; }
                  | def-prop-compound { $$ = $1; }
 def-stmt: def-expr-inline NEWLINE { $$ = $1; }
         | def-expr-compound { $$ = $1; }
+        | annotations def-expr-inline NEWLINE {
+            tstr<annotations> annosLife($1);
+            $$ = PS.onAnnotate(*annosLife, $2);
+      } | annotations def-expr-compound {
+            tstr<annotations> annosLife($1);
+            $$ = PS.onAnnotate(*annosLife, $2);
+      }
+annotations: annotation { $$ = PS.onAnnotations($1); }
+           | annotations annotation { $$ = PS.onAnnotations(*$1, $2); }
+annotation: ':' NAME NEWLINE {
+            $$ = PS.onAnnotation(*$2, *new args());
+            delete $2;
+        } | ':' NAME func-call-tuple NEWLINE {
+            $$ = PS.onAnnotation(*$2, *$3);
+            delete $2;
+        }
 def-stmt-chain: def-expr-inline { $$ = PS.onDefBlock($1); }
               | def-stmt-chain ';' def-expr-inline {
                 str lifeItem($3);

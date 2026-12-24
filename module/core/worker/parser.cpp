@@ -419,6 +419,41 @@ namespace by {
 
     ctor* me::onCtor(const blockExpr& blk) { return onCtor(narr(), blk); }
 
+    annotation* me::onAnnotation(const std::string& name, const args& a) {
+        tstr<args> argsLife(a);
+        BY_DI("tokenEvent: onAnnotation(%s, args.len[%d])", name, a.len());
+        const point& pos = _maker.getPos();
+        for(const node& e: a)
+            WHEN(!e.isSub<scalar>()) .exErr(pos, ANNOTATION_ARG_NOT_LITERAL, getReport(), name).ret(nullptr);
+
+        annotation& ret = annotation::make(name) OR.exErr(pos, ANNOTATION_NOT_EXIST, getReport(), name).ret(nullptr);
+        ret.setArgs(a);
+        ret.setSrc(*_maker.makeSrc(name));
+        return &ret;
+    }
+
+    annotations* me::onAnnotations(const annotation* elem) { return onAnnotations(*new annotations(), elem); }
+
+    annotations* me::onAnnotations(annotations& it, const annotation* elem) {
+        if(elem) it.add(*elem);
+        return &it;
+    }
+
+    node* me::onAnnotate(const annotations& annos, node* def) {
+        WHEN_NUL(def).ret(nullptr);
+        BY_DI("tokenEvent: onAnnotate(annos.len[%d], %s)", annos.len(), def);
+
+        node* ret = def;
+        for(const annotation& e: annos) {
+            node* new1 = e.annotate(*ret, getReport());
+            if(!new1 || new1 == ret) continue; // on failure, keep going to report the rest at once.
+
+            str replacedLife(ret);
+            ret = new1;
+        }
+        return ret;
+    }
+
     narr* me::onParams() {
         BY_DI("tokenEvent: onParams()");
         return new narr();

@@ -35,6 +35,8 @@ namespace by {
     class genericOrigin;
     class defNestedFuncExpr;
     class endExpr;
+    class annotation;
+    typedef tnarr<annotation, strTactic> annotations;
 
     /** @ingroup core
      *  @brief Parser for byeol language source code
@@ -404,6 +406,15 @@ namespace by {
         ctor* onCtor(const narr& args, const blockExpr& blk);
         ctor* onCtor(const modifier& mod, const blockExpr& blk);
         ctor* onCtor(const blockExpr& blk);
+        //          annotation:
+        annotation* onAnnotation(const std::string& name, const args& a);
+        annotations* onAnnotations(const annotation* elem);
+        annotations* onAnnotations(annotations& it, const annotation* elem);
+        /**
+         * @param def nullptr when the parser already failed to make it.
+         */
+        node* onAnnotate(const annotations& annos, node* def);
+
         //          params:
         narr* onParams();
         narr* onParams(const defPropExpr* elem);
