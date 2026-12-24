@@ -552,6 +552,7 @@ namespace by {
     void me::_prepare() {
         super::_prepare();
         _recentLoops.clear();
+        _orgs.clear(); // objs of the previous task may have been released.
     }
 
     void me::_onEndWork() {
