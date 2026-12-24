@@ -36,6 +36,8 @@ namespace by {
      *  7. Return starter's result
      */
     typedef tnarr<nStr> flagStrs;
+    // msvc can't compile ttype<flagStrs> while flagStrs is incomplete. sizeof completes it first.
+    static_assert(sizeof(flagStrs) > 0);
 
     struct cli: public tworker<programRes, flagStrs> {
         typedef tworker<programRes, flagStrs> __super26;
