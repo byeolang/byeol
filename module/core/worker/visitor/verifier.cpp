@@ -13,24 +13,9 @@ namespace by {
     BY_DEF_ME(verifier)
 
     namespace {
-        static std::vector<str> _getPrimitives() {
-            static std::vector<str> inner;
-            if(inner.size() <= 0) {
-                inner.push_back(new nInt());
-                inner.push_back(new nFlt());
-                inner.push_back(new nStr());
-                inner.push_back(new nByte());
-                inner.push_back(new nBool());
-            };
-            return inner;
-        }
-
         nbool checkEvalType(const node* evalable) {
             const node& eval = evalable OR.ret(false);
-            for(str e: _getPrimitives())
-                if(eval.isSub(*e)) return true;
-
-            return false;
+            return eval.isSub<scalar>() && !eval.isSub<nVoid>();
         }
 
         [[maybe_unused]] static ncnt _stepN = 0;

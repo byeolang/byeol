@@ -23,19 +23,28 @@ namespace by {
 
 #undef _X
 
-#define _X(FUNC)                                   \
-    nbool me::FUNC(const me& rhs) const {          \
-        WHEN(!rhs.isImpli(getType())) .ret(false); \
-        return _##FUNC(rhs);                       \
+// if rhs can't become the type of lhs, it's compared the other way round. e.g. `1 < it` where `it` is ctype.int64.
+#define _X(FUNC, MIRRORED)                                         \
+    nbool me::FUNC(const me& rhs) const {                          \
+        WHEN(rhs.isImpli(getType())) .ret(_##FUNC(rhs));           \
+        WHEN(isImpli(rhs.getType())) .ret(rhs._##MIRRORED(*this)); \
+        return false;                                              \
     }
 
-        BY_EACH(_X, eq, ne, gt, lt, ge, le, logicalAnd, logicalOr)
+        _X(eq, eq)
+    _X(ne, ne)
+    _X(gt, lt)
+    _X(lt, gt)
+    _X(ge, le)
+    _X(le, ge)
+    _X(logicalAnd, logicalAnd)
+    _X(logicalOr, logicalOr)
 
 #undef _X
 
-            tstr<me> me::mov(const me& rhs) {
-                WHEN(!rhs.isImpli(getType())) .ret(tstr<me>());
+    tstr<me> me::mov(const me& rhs) {
+        WHEN(!rhs.isImpli(getType())) .ret(tstr<me>());
 
-                return tstr<me>(_mov(rhs));
-            }
+        return tstr<me>(_mov(rhs));
+    }
 } // namespace by

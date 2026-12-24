@@ -192,6 +192,11 @@ namespace by {
          */
         nint onScan(parser& ps, YYSTYPE* val, YYLTYPE* loc, yyscan_t scanner, nbool& isBypass) override;
         /**
+         * @brief Handles an integer literal.
+         * @return The value, or 0 with an error reported if it doesn't fit in int.
+         */
+        nint onTokenInt(const std::string& text);
+        /**
          * @brief Handles the end-of-file token.
          * @return The token ID for end-of-file.
          */

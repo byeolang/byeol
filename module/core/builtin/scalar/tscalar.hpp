@@ -12,6 +12,8 @@ namespace by {
 
     template <typename T> class tscalar: public scalar {
         BY(ADT(tscalar, scalar))
+
+    public:
         typedef T trait;
 
     protected:

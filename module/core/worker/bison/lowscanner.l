@@ -108,7 +108,7 @@ namespace {
 }
 
 [[:digit:]]+ {
-    yylval->asInt = std::stoi(yytext, nullptr, 0);
+    yylval->asInt = PS.onTokenInt(yytext);
     BY_DI("scanner: INTVAL=%s", yytext);
     return INTVAL;
 }
@@ -169,7 +169,7 @@ false {
 }
 
 0x[0-9a-fA-F]+ {
-    yylval->asInt = std::stoi(yytext, nullptr, 0);
+    yylval->asInt = PS.onTokenInt(yytext);
     BY_DI("scanner: INTVAL=%s(%d)", yytext, yylval->asInt);
     return INTVAL;
 }

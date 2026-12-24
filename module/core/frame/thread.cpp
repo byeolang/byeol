@@ -3,6 +3,7 @@
 #include "core/ast/baseFunc.hpp"
 #include "core/ast/dumScope.hpp"
 #include "core/ast/node.inl"
+#include "core/builtin/ctype.hpp"
 #include "core/builtin/pkgs/default/inputFunc.hpp"
 #include "core/builtin/pkgs/default/printFunc.hpp"
 #include "core/builtin/err/errReport.hpp"
@@ -159,6 +160,7 @@ namespace by {
         tray.add("input", new inputFunc());
         tray.add("print", new printFunc<nStr>());
         tray.add("err", new err(""));
+        tray.add("ctype", makeCtypePod());
     }
 
     tstr<nmap> me::_initPods() const {

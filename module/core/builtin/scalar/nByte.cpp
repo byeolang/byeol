@@ -3,6 +3,7 @@
 #include "core/worker/visitor/visitor.hpp"
 #include "core/type/as/impliAses.hpp"
 #include "core/bridge/cpp/tbridger.hpp"
+#include "core/builtin/ctype.hpp"
 #include "core/builtin/scalar/nBool.hpp"
 #include "core/builtin/scalar/nFlt.hpp"
 #include "core/builtin/scalar/nInt.hpp"
@@ -19,7 +20,8 @@ namespace by {
     }
 
     const impliAses& me::nByteType::_getImpliAses() const {
-        static impliAses inner{new asPrimitive<nBool, nuchar>(), new asPrimitive<nInt, nuchar>()};
+        static impliAses inner{new asPrimitive<nBool, nuchar>(), new asPrimitive<nInt, nuchar>(),
+            new tnumberAs<cInt64, nByte>(), new tnumberAs<cUint64, nByte>(), new tnumberAs<cFloat64, nByte>()};
         return inner;
     }
 

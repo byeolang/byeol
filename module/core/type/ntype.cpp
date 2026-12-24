@@ -72,6 +72,13 @@ namespace by {
             if(dd.find(&r) != dd.end()) return dd.at(&r);
         }
 
+        // for scalars out of the table, the one which another can be converted to wins.
+        const type& number = ttype<scalar>::get();
+        if(number.isSuper(l) && number.isSuper(r)) {
+            WHEN(l.isImpli(r)) .ret(&r);
+            WHEN(r.isImpli(l)) .ret(&l);
+        }
+
         return &_promoteSuperType(l, r);
     }
 

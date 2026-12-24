@@ -887,14 +887,17 @@ TEST_F(arrIntegTest, localArrOfCustomTypeAsArg) {
         def b
             n int
         first(it b[]) int: it[0].n
+        lenOf(it ctype.uint64[]) int: it.len()
         main() int
             objs b[]
             objs.add(b())
             objs[0].n = 4
-            first(objs)
+            nums ctype.uint64[]
+            nums.add(4 as ctype.uint64)
+            first(objs) * 10 + lenOf(nums)
     )SRC")
         .shouldVerified(true);
     str res = run();
     ASSERT_TRUE(res);
-    ASSERT_EQ(*res.cast<nint>(), 4);
+    ASSERT_EQ(*res.cast<nint>(), 41);
 }

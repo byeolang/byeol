@@ -4,6 +4,8 @@
 #include "core/worker/visitor/visitor.hpp"
 #include "core/builtin/container/mgd/seq.hpp"
 #include "core/type/as/ases.hpp"
+#include "core/builtin/ctype.hpp"
+#include "core/builtin/ctype/tstrAs.hpp"
 #include "core/builtin/scalar/nBool.hpp"
 #include "core/builtin/scalar/nInt.hpp"
 #include "core/builtin/scalar/nFlt.hpp"
@@ -248,7 +250,8 @@ namespace by {
     } // namespace
 
     const ases& me::nStrType::_getAses() const {
-        static ases inner(*new asBool(), *new asFlt(), *new asInt(), *new asByte());
+        static ases inner(*new asBool(), *new asFlt(), *new asInt(), *new asByte(), *new tstrAs<cInt64>(),
+            *new tstrAs<cUint64>(), *new tstrAs<cFloat64>());
         return inner;
     }
 

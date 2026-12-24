@@ -41,6 +41,14 @@ PAIRX(NO_SRC, "source code not provided")
 PAIRX(SRC_EMPTY, "source code was empty string.")
 PAIRX(NO_FUNC_REGISTERED, "there is no func info registering")
 
+// number:
+PAIRX(INT_LITERAL_TOO_BIG, "%s doesn't fit in int. write it like this: \"%s\" as ctype.int64")
+PAIRX(DIVIDED_BY_ZERO, "can't divide %s by 0")
+PAIRX(WRONG_SHIFT, "can't '%s' by %s bits")
+PAIRX(NUL_PTR, "can't '%s' a null pointer")
+PAIRX(NEGATIVE_LEN, "the length can't be negative: %d")
+PAIRX(WRONG_OP, "can't use '%s' operator with %s type")
+
 // annotation:
 PAIRX(ANNOTATION_NOT_EXIST, "there is no annotation named ':%s'")
 PAIRX(ANNOTATION_ARG_NOT_LITERAL, "':%s' takes only literals like a string or a number")
@@ -98,6 +106,8 @@ PAIRX(LHS_IS_NUL, "lhs of the expression is null")
 PAIRX(RHS_IS_NUL, "rhs of the expression is null")
 PAIRX(EXPR_SHOULDNT_BE_HERE, "expression shouldn't be here")
 PAIRX(IMPLICIT_CAST_NOT_AVAILABLE, "couldn't implicit cast %s type as %s")
+PAIRX(NUM_OUT_OF_RANGE, "%s is out of the range of %s type")
+PAIRX(NOT_A_NUM, "'%s' isn't a number which %s type can have")
 PAIRX(VOID_NOT_CAST, "casting to the void type isn't allowed")
 PAIRX(CAST_TO_UNKNOWN, "cast to unknown type")
 PAIRX(CTOR_CANT_CAST_TO_CLOSURE, "constructor can't be casted to a closure")

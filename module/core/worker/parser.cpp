@@ -4,6 +4,7 @@
 #include "core/ast/func.hpp"
 #include "core/ast/genericOrigin.hpp"
 #include "core/ast/origin.hpp"
+#include "core/builtin/ctype/tnumberAs.hpp"
 #include "core/builtin/scalar.hpp"
 #include "core/frame/thread.hpp"
 #include "core/type/typeMaker.hpp"
@@ -57,6 +58,14 @@ namespace by {
         while(tok == SCAN_AGAIN);
 
         return tok;
+    }
+
+    nint me::onTokenInt(const std::string& text) {
+        errno = 0;
+        long long ret = strtoll(text.c_str(), nullptr, 0);
+        nbool isFit = errno != ERANGE && tnumberCast<nint, long long>::isFit(ret);
+        WHEN(!isFit) .exErr(INT_LITERAL_TOO_BIG, getReport(), text, text).ret(0);
+        return (nint) ret;
     }
 
     nint me::onTokenEndOfFile() {
