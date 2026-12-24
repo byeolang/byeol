@@ -1,0 +1,63 @@
+# temporary: checks feat/ffi, including real calls on Windows. remove this before merging.
+name: CI for feat/ffi
+
+on:
+  push:
+    branches: [ feat/ffi ]
+
+jobs:
+  ci:
+    uses: byeolang/build-common/.github/workflows/build.yml@94eb5c262986191301ad6523b973f3186ff7593b # main ahead of v0.1.13
+    with:
+      flex-bison: true
+      test-command: cd bin && ./test
+      package: false
+
+  wasm:
+    uses: ./.github/workflows/wasm.yml
+
+  windows-run:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        with-tests: [ false, true ]
+    steps:
+      - uses: actions/checkout@v4
+      - name: install Flex and Bison
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP/flex_bison"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Invoke-WebRequest -Uri "https://github.com/lexxmark/winflexbison/releases/download/v2.5.25/win_flex_bison-2.5.25.zip" -OutFile "$dir/flex_bison.zip"
+          Expand-Archive -Force "$dir/flex_bison.zip" -DestinationPath $dir
+          Rename-Item "$dir/win_flex.exe" flex.exe
+          Rename-Item "$dir/win_bison.exe" bison.exe
+          Add-Content $env:GITHUB_PATH $dir
+      - name: turn tests on
+        if: matrix.with-tests
+        shell: pwsh
+        run: |
+          (Get-Content module/CMakeLists.txt) -replace 'IF\(NOT CMAKE_SYSTEM_NAME STREQUAL Windows\)', 'IF(TRUE)' | Set-Content module/CMakeLists.txt
+          # tests which were never built by MSVC don't compile there.
+          Get-ChildItem module/test -Recurse -Filter *.cc |
+            Where-Object { $_.Name -notmatch '^(main|byeol\w*Test|c(Parser|Struct|Func|Callback|Handle|type)\w*|annotation\w*|dotted\w*)\.cc$' } |
+            Remove-Item
+          # what the test helpers use isn't exported from the dlls.
+          (Get-Content module/core/ast/manifest.hpp) -replace 'struct manifest:', 'struct _nout manifest:' | Set-Content module/core/ast/manifest.hpp
+          (Get-Content module/test/byeolTest.cc) -replace '.*(vault\[|v\.len\(\), 0).*', '' | Set-Content module/test/byeolTest.cc
+      - name: build
+        shell: pwsh
+        run: |
+          cmake -S build -B out -G "Visual Studio 17 2022" -A x64
+          cmake --build out --config Release --parallel
+          exit $LASTEXITCODE
+      - name: run
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Recurse -Filter byeol.exe | Select-Object -First 1
+          cd $exe.DirectoryName
+          Get-ChildItem
+          if ("${{ matrix.with-tests }}" -eq "true") { & ./test.exe "--gtest_filter=c*:annotation*:dotted*" }
+          else { & ./byeol.exe "$env:GITHUB_WORKSPACE/.github/ffi/windows.byeol" }
+          exit $LASTEXITCODE

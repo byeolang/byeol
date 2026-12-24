@@ -1,0 +1,59 @@
+:clib("sqlite3")
+def sqlite
+    :c("typedef struct sqlite3 sqlite3")
+    def db: ;
+
+    :c("typedef struct sqlite3_stmt sqlite3_stmt")
+    def stmt: ;
+
+    :c("int sqlite3_open(const char* filename, sqlite3** ppDb)")
+    open(filename str, handle db) int
+
+    :c("int sqlite3_close(sqlite3* db)")
+    close(handle db) int
+
+    :c("const char* sqlite3_errmsg(sqlite3* db)")
+    errmsg(handle db) str
+
+    :c("int sqlite3_exec(sqlite3*, const char* sql, int (*callback)(void*, int, char**, char**), void*, char** errmsg)")
+    exec(handle db, sql str, cb onRow, data ctype.ptr, err ctype.ptr) int
+
+    :c("int sqlite3_prepare_v2(sqlite3* db, const char* sql, int len, sqlite3_stmt** out, const char** tail)")
+    prepare(handle db, sql str, len int, out stmt, tail ctype.ptr) int
+
+    :c("int sqlite3_bind_int(sqlite3_stmt*, int, int)")
+    bindInt(it stmt, n int, val int) int
+
+    :c("int sqlite3_step(sqlite3_stmt*)")
+    step(it stmt) int
+
+    :c("const unsigned char* sqlite3_column_text(sqlite3_stmt*, int iCol)")
+    text(it stmt, col int) str
+
+    :c("int sqlite3_finalize(sqlite3_stmt*)")
+    finalize(it stmt) int
+
+onRow(data ctype.ptr, count int, vals ctype.ptr, names ctype.ptr) int
+
+show(data ctype.ptr, count int, vals ctype.ptr, names ctype.ptr) int
+    for n in 0..count
+        print(names.getPtr(n).toStr() + "=" + vals.getPtr(n).toStr() + " ")
+    print("\n")
+    0
+
+main() int
+    db := sqlite.db()
+    none := ctype.ptr()
+    if sqlite.open(":memory:", db) != 0: ret 1
+    sqlite.exec(db, "create table star(id int, name text)", onRow, none, none)
+    sqlite.exec(db, "insert into star values (1, '별'), (2, 'sirius')", onRow, none, none)
+    sqlite.exec(db, "select * from star", show, none, none)
+
+    st := sqlite.stmt()
+    sqlite.prepare(db, "select name from star where id = ?", -1, st, none)
+    sqlite.bindInt(st, 1, 2)
+    if sqlite.step(st) == 100: print("found " + sqlite.text(st, 0) + "\n")
+    sqlite.finalize(st)
+
+    if sqlite.exec(db, "select oops", onRow, none, none) != 0: print(sqlite.errmsg(db) + "\n")
+    ret sqlite.close(db)

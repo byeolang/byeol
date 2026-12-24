@@ -1,0 +1,72 @@
+:clib("kernel32")
+def kernel
+    :c("typedef struct { unsigned short wYear; unsigned short wMonth; unsigned short wDayOfWeek; unsigned short wDay; unsigned short wHour; unsigned short wMinute; unsigned short wSecond; unsigned short wMilliseconds; } SYSTEMTIME")
+    def time
+        wYear int
+        wMonth int
+        wDayOfWeek int
+        wDay int
+        wHour int
+        wMinute int
+        wSecond int
+        wMilliseconds int
+
+    :c("void WINAPI GetSystemTime(SYSTEMTIME* out)")
+    now(out time) void
+
+    :c("int lstrlenW(const wchar_t* it)")
+    len(it str) int
+
+:clib("c")
+def libc
+    :c("int abs(int n)")
+    abs(n int) int
+    :c("double pow(double x, double y)")
+    pow(x ctype.float64, y ctype.float64) ctype.float64
+    :c("void qsort(int* base, size_t n, size_t size, int (*cmp)(const int*, const int*))")
+    sort(it int[], n int, size int, cmp compare) void
+
+:clib("user32")
+def user
+    :c("typedef struct { int left; int top; int right; int bottom; } RECT")
+    def rect
+        left int
+        top int
+        right int
+        bottom int
+    :c("typedef struct HWND__* HWND")
+    def window: ;
+    :c("HWND GetDesktopWindow(void)")
+    desktop() window
+    :c("int GetWindowRect(HWND, RECT*)")
+    area(it window, out rect) int
+    :c("int EnumWindows(int (*cb)(HWND, long long), long long)")
+    each(cb onWindow, data ctype.int64) int
+
+onWindow(it user.window, data ctype.int64) int
+counts int[]
+count(it user.window, data ctype.int64) int
+    counts.add(1)
+    1
+
+compare(a ctype.ptr, b ctype.ptr) int: a.getInt(0) - b.getInt(0)
+
+main() int
+    t := kernel.time()
+    kernel.now(t)
+    print("year " + (t.wYear as str) + "\n")
+    if t.wYear < 2020: ret 1
+    if kernel.len("별이") != 2: ret 2
+    if libc.abs(-3) != 3: ret 3
+    if libc.pow(2, 10) != 1024: ret 4
+    nums := {3, 1, 2}
+    libc.sort(nums, 3, 4, compare)
+    if nums[0] != 1 || nums[2] != 3: ret 5
+    w := user.desktop()
+    if w.isNul(): ret 6
+    r := user.rect()
+    if user.area(w, r) == 0: ret 7
+    print("desktop " + (r.right as str) + "x" + (r.bottom as str) + "\n")
+    user.each(count, 0)
+    print("windows " + (counts.len() as str) + "\n")
+    0
