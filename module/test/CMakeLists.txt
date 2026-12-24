@@ -37,6 +37,10 @@ endforeach(e)
 
 add_executable(${moduleName} ${sources})
 
+#      a library of C which tests bind:
+add_library(testclib SHARED "clib/clib.cpp")
+add_dependencies(${moduleName} testclib)
+
 add_custom_command(TARGET ${moduleName} POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${BY_TESTDATA_SRC_PATH}

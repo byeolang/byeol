@@ -4,9 +4,10 @@
 #include "core/ast/func.hpp"
 #include "core/ast/genericOrigin.hpp"
 #include "core/ast/origin.hpp"
-#include "core/builtin/ctype/tnumberAs.hpp"
+#include "core/bridge/c/bind/cFunc.hpp"
 #include "core/builtin/scalar.hpp"
 #include "core/frame/thread.hpp"
+#include "core/type/as/tnumberCast.hpp"
 #include "core/type/typeMaker.hpp"
 #include "core/worker/bison/lowparser.hpp"
 #include "core/worker/bison/lowscanner.hpp"
@@ -693,6 +694,8 @@ namespace by {
             // TODO: not only func, but also shared variable.
             func* f = e.getVal<func>();
             if(f) coreInternal::setOrigin(*f, it);
+            cFunc* cf = e.getVal<cFunc>();
+            if(cf) coreInternal::setOrigin(*cf, it);
             bicontainable& con = !e.getVal<baseFunc>() ? own : share;
             con.add(e.getKey(), *e);
         }
