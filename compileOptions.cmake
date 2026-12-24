@@ -88,7 +88,8 @@ IF(CMAKE_SYSTEM_NAME STREQUAL Darwin OR CMAKE_SYSTEM_NAME STREQUAL Linux OR CMAK
 ENDIF(CMAKE_SYSTEM_NAME STREQUAL Darwin OR CMAKE_SYSTEM_NAME STREQUAL Linux OR CMAKE_SYSTEM_NAME STREQUAL Emscripten)
 IF(CMAKE_SYSTEM_NAME STREQUAL Windows)
     set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /Zi")
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /bigobj /permissive- /Zc:__cplusplus /Zc:preprocessor /utf-8 /Zc:strictStrings /Zc:rvalueCast /Zc:auto /Zc:throwingNew")
+    # /MP: msbuild runs projects in parallel, but files within one only with this.
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /MP /bigobj /permissive- /Zc:__cplusplus /Zc:preprocessor /utf-8 /Zc:strictStrings /Zc:rvalueCast /Zc:auto /Zc:throwingNew")
     set(defines -DWIN32)
     set(BY_LIBRARY_EXTENSION "dll")
 ENDIF(CMAKE_SYSTEM_NAME STREQUAL Windows)
