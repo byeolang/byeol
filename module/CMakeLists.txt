@@ -11,7 +11,7 @@ FetchContent_Declare(
     flagStacker_dep
     SOURCE_SUBDIR build
     GIT_REPOSITORY https://github.com/byeolang/flagStacker/
-    GIT_TAG 47b4ef81235af445e8230bf2359e6a14e6cb0ddb
+    GIT_TAG 1c98961e852ebd64c446b3a1c483b72283a18f13
     GIT_SHALLOW FALSE)
 FetchContent_MakeAvailable(flagStacker_dep)
 
