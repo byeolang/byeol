@@ -4,6 +4,7 @@
 #include "core/ast/obj.hpp"
 #include "core/bridge/c/cCall.hpp"
 #include "core/bridge/c/marshal/cMarshaler.hpp"
+#include "core/builtin/scalar/nVoid.hpp"
 #include "core/frame/thread.hpp"
 #include <cstring>
 
@@ -69,10 +70,11 @@ namespace by {
             mgds.add(*val);
         }
 
+        const auto& to = _sign.getRet();
         str res = _func->eval(mgds);
+        if(!res && to.mgd->isSub<nVoid>()) res = nVoid::singleton(); // an empty block returns nothing.
         WHEN(ex.inErr(NOT_SPECIFIED, exN) || !res || !call.runAfters()) .ret(cCall::fail());
 
-        const auto& to = _sign.getRet();
         str casted = res->asImpli(*to.mgd) OR.ret(cCall::fail());
         auto returning = std::make_unique<cCall>();
         WHEN(!to.marshaler->toNative(*to.type, *casted, ret, *returning)) .ret(cCall::fail());

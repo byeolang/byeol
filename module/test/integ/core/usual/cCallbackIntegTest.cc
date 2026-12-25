@@ -298,3 +298,18 @@ make() box
 )SRC"),
         "7777");
 }
+
+TEST_F(cCallbackIntegTest, emptyFunc) {
+    ASSERT_EQ(eval(R"SRC(
+    :c("void visitInts(int* it, int len, void (*f)(int n))")
+    visit(it int[], len int, f onInt) void
+    test() str
+        visit({1, 2}, 2, nothing)
+        ret "ok"
+    nothing(n int) void: ;
+)SRC",
+                  "lib.test()", R"SRC(
+onInt(n int) void
+)SRC"),
+        "ok");
+}
